@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.52 — Hex Curse</title>
+<title>HexCap v0.53 — Curse Wisp</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.52 — HEX CURSE</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.53 — CURSE WISP</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -2862,6 +2862,9 @@ function fireDoom(face){
    gets a little hex blip.
    ========================================================== */
 const FXDUR={stamp:0.38,flip:0.26,glyph:0.24,blip:0.32,doom:0.6};
+/* ✦ v0.53 — a curse = a FAST flight (`trav`) + a wisp that LINGERS after it lands (`ling`) */
+const CURSE_LINGER=0.34;
+function curse(x1,y1,x2,y2,trav){ return {x1,y1,x2,y2,trav,ling:CURSE_LINGER,t:trav+CURSE_LINGER,dur:trav+CURSE_LINGER}; }
 function fx(kind,x,y,o){
   if(SIM) return;
   const dl=(o&&o.delay)||0;                       // v0.52: an effect can WAIT (the stamp waits for the curse)
@@ -3015,7 +3018,7 @@ function step(dt){
       const hitSomething=tgt||tBullet;
       const endX=P.x+P.face*(hitSomething?td:R);
       const endY=tgt?GROUND-tgt.def.h*0.5:(tBullet?tBullet.y:GROUND-34);
-      zaps.push({x1:P.x+P.face*38,y1:GROUND-28,x2:endX,y2:endY,t:tBullet?0.08:0.15,dur:tBullet?0.08:0.15});   // v0.33: from the hex jewel at the end of the thrust
+      zaps.push(curse(P.x+P.face*38,GROUND-28,endX,endY,tBullet?0.08:0.15));   // v0.33: from the hex jewel at the end of the thrust
       shake=Math.min(1,shake+0.08);
       if(tBullet){
         tBullet.t=-1; led.pop++;
@@ -3031,7 +3034,7 @@ function step(dt){
                      .sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x)).slice(0,extra);
           for(const b of more){
             b.t=-1; led.pop++;
-            zaps.push({x1:P.x+P.face*38,y1:GROUND-28,x2:b.x,y2:b.y,t:0.08,dur:0.08});
+            zaps.push(curse(P.x+P.face*38,GROUND-28,b.x,b.y,0.08));
             puff(b.x,b.y,"#9646dc",6); fx("flip",b.x,b.y);
             reflectBullet(b);                            // 🔁 v0.48: every swatted round flies back
           }
@@ -3048,7 +3051,7 @@ function step(dt){
             if(dx>0&&dx<140&&dx<nd){nd=dx;nxt=e;}
           }
           if(nxt){
-            zaps.push({x1:endX,y1:endY,x2:nxt.x,y2:GROUND-nxt.def.h*0.5,t:0.15,dur:0.15});
+            zaps.push(curse(endX,endY,nxt.x,GROUND-nxt.def.h*0.5,0.15));
             fx("stamp",nxt.x,GROUND-nxt.def.h*0.5,{delay:0.13});
             hitEnemy(nxt,arm.dmg,P.face,true,"hex");
           }
@@ -3846,26 +3849,35 @@ function draw(){
     ctx.fillStyle="#ffd08a"; ctx.fillRect(px-1.5,b.y-1.5,3,3); ctx.restore();
   }
   drawFx();                                      // ⬡ v0.51: stamps · flips · glyphs · blips · the Doom burst
-  /* ✦ v0.52 — HEX = A LITTLE CURSE THAT CORKSCREWS. Talon: "I don't know if I love the solid
-     line… a small hex curse that does a little corkscrew pattern would look more hex-like."
-     Not a beam: a small dark hex with a violet rim SPIRALS from the jewel to the target,
-     trailing a twist of tiny hexes. (The damage already landed — this is looks.) */
+  /* ✦ v0.53 — HEX = ONE LITTLE CURSE THAT LEAVES A WISP. Talon: the corkscrew was great but
+     "almost too fast… maybe if it was just one hexagon that leaves the wisp behind as it goes,
+     almost like the ember look." The flight stays fast (it's a fast spell), but it lays down a
+     smoky violet wisp along its corkscrew that LINGERS — drifting up and fading for a third of
+     a second after the hex lands — so the eye can read the path. (The hit already landed.) */
   for(const z of zaps){
-    const dur=z.dur||0.15, p=Math.min(1,Math.max(0,1-z.t/dur));
+    const trav=z.trav||0.15, ling=z.ling||0, el=(z.dur||trav)-z.t, p=Math.min(1,Math.max(0,el/trav));
     const x1=z.x1-cam,y1=z.y1,x2=z.x2-cam,y2=z.y2;
     const dx=x2-x1, dy=y2-y1, L=Math.max(1,Math.hypot(dx,dy)), nx=-dy/L, ny=dx/L;
-    const turns=Math.max(1.2,L/40), amp=5.5;
+    const turns=Math.max(1.2,L/44), amp=5;
     const at=q=>{ const w=Math.sin(q*turns*Math.PI*2)*amp*Math.sin(Math.PI*Math.min(1,q*1.12));
                   return [x1+dx*q+nx*w, y1+dy*q+ny*w]; };
-    ctx.save(); ctx.lineJoin="round";
-    for(let i=10;i>=1;i--){                        // the twist of tiny hexes behind it
-      const q=p-i*0.045; if(q<=0) continue; const [tx,ty]=at(q), f=1-i/11;
-      ctx.globalAlpha=0.6*f; hexPath(ctx,tx,ty,1.5+2.4*f); ctx.fillStyle=i%2?"#9646dc":"#c08bff"; ctx.fill();
+    ctx.save();
+    const n=Math.max(8,Math.round(L/9));
+    for(let i=0;i<=n;i++){                        // the wisp: laid down where the hex has BEEN, then it lingers
+      const q=i/n; if(q>p) break;
+      const age=el-q*trav, life=Math.max(0,1-age/Math.max(0.01,ling||0.2));
+      if(life<=0) continue;
+      const [wx,wy]=at(q), rise=age*26, f=0.35+0.65*q;
+      ctx.globalAlpha=0.58*life*f;
+      ctx.fillStyle=i%3===0?"#c08bff":"#8b3fd6";
+      ctx.beginPath(); ctx.arc(wx+Math.sin(i*1.7+age*9)*2,wy-rise,2.8+3.8*f*(1-0.4*life)+age*8,0,Math.PI*2); ctx.fill();
     }
-    const [hx,hy]=at(p);                           // the curse: small, dark, spinning
-    ctx.globalAlpha=1; ctx.shadowColor="#b070ff"; ctx.shadowBlur=10;
-    ctx.translate(hx,hy); ctx.rotate(p*9);
-    hexPath(ctx,0,0,5.5); ctx.fillStyle="#2a0f45"; ctx.fill(); ctx.lineWidth=2.2; ctx.strokeStyle="#c08bff"; ctx.stroke();
+    if(p<1){                                       // the ONE hexagon itself, spinning out ahead of its wisp
+      const [hx,hy]=at(p);
+      ctx.globalAlpha=1; ctx.shadowColor="#b070ff"; ctx.shadowBlur=10; ctx.lineJoin="round";
+      ctx.translate(hx,hy); ctx.rotate(p*9);
+      hexPath(ctx,0,0,5.5); ctx.fillStyle="#2a0f45"; ctx.fill(); ctx.lineWidth=2.2; ctx.strokeStyle="#c08bff"; ctx.stroke();
+    }
     ctx.restore();
   }
 
