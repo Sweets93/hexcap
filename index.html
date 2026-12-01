@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.57 — Street</title>
+<title>HexCap v0.58 — Doors</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.57 — THE STREET</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.58 — DOORS</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1086,30 +1086,23 @@ function doorsForBlockRaw(b){
   /* A BOSS BLOCK IS BUILT, NOT ROLLED: THE DOOR at the mouth so you can always
      prepare, then exactly three doorways in the arena, the middle one locked.
      The arena is made out of the mechanics we already have — not an exception. */
-  if(isBossBlock(b)){
-    /* first half plays like a normal block, then THE DOOR at the halfway mark,
-       then three COVER doorways inside the arena, the middle one locked */
-    list.push({x:start+len*0.16, locked:false, known:false, looted:false,
-               spent:false, w:46, vendor:false, roll:hash32(b*313+7)});
-    /* THE DOOR sits just before the cage mouth — this IS the block's vendor */
-    /* right at the line: buy, step out, and it's on you */
-    /* v0.48 — THE DOOR now waits just OUTSIDE the cage's left wall: shop, walk to the line,
-       and the cage is a clean stage of three evenly spaced doorways (Talon). */
-    list.push({x:start+len-TUNE.arenaWide-110,locked:false,known:true,looted:true,spent:false,
-               w:54,vendor:true,roll:1});
-    /* v0.21: which cover door is locked is RANDOM per boss — "the middle one is
-       always locked" turned a gamble into a memorized fact. */
-    const lockI=Math.floor(hash32(b*719+3)*3)%3;
-    for(let i=0;i<3;i++)                        // three COVER doors inside the cage
-      list.push({x:start+len-TUNE.arenaWide+TUNE.arenaWide*(i+1)/4, locked:i===lockI, known:false,   // v0.48: left · middle · right
-                 looted:false, spent:false, w:46, vendor:false,
-                 roll:hash32(b*313+i*29+13)});
-    doors.set(b,list); return list;
+  /* 🚪 v0.58 (Talon): THE DOOR is the LAST thing in a boss block, like every other door-block —
+     "it always throws me off… I'm still in the middle of the block." So the boss block is now a
+     normal block with THE DOOR at its end, and the CAGE stands just past the line, at the start
+     of the NEXT block: its three cover doors live in that block's list, and its street doors
+     start after the cage. (The block counter waits at the boss block until he's down.) */
+  let from=start, span=len;
+  if(b>0&&isBossBlock(b-1)){
+    const W=TUNE.arenaWide, lockI=Math.floor(hash32((b-1)*719+3)*3)%3;   // v0.21: the locked one is random
+    for(let i=0;i<3;i++)                        // three COVER doors inside the cage: left · middle · right
+      list.push({x:start+W*(i+1)/4, locked:i===lockI, known:false, looted:false, spent:false, w:46,
+                 vendor:false, roll:hash32((b-1)*313+i*29+13)});
+    from=start+W+120; span=len-W-120;
   }
-  const count=Math.max(1,Math.round(len/TUNE.doorGap));
+  const count=Math.max(1,Math.round(span/TUNE.doorGap));
   for(let i=0;i<count;i++){
-    const jit=(hash32(b*977+i*31)-0.5)*(len/count)*0.45;
-    const x=start+(i+0.5)*(len/count)+jit;
+    const jit=(hash32(b*977+i*31)-0.5)*(span/count)*0.45;
+    const x=from+(i+0.5)*(span/count)+jit;
     const locked=(b===0&&i===0)?false:hash32(b*541+i*7+13)<(TUNE.lockedPct/100);
     // stash is decided when the street is GENERATED, not when you open the door —
     // otherwise Dowsing would have nothing to see.
@@ -1117,7 +1110,7 @@ function doorsForBlockRaw(b){
                roll:hash32(b*313+i*29+7)});
   }
   /* "at the end of block five" — a waypoint you walk toward, not a doorstep */
-  if(isVendorBlock(b)) list.push({x:start+len*0.95,locked:false,known:true,looted:true,
+  if(isVendorBlock(b)||isBossBlock(b)) list.push({x:start+len*0.95,locked:false,known:true,looted:true,
                                   spent:false,w:54,vendor:true,roll:1});
   doors.set(b,list); return list;
 }
@@ -1621,7 +1614,7 @@ function armBoss(b){
      stopped you — cause and effect in the wrong order. Now you walk, you
      reach the district line, and THAT is what seals the street.
      (Talon, 2026-11-11.) */
-  arena.trigger=b*TUNE.blockLen+TUNE.blockLen-24;          // v0.48: the wall IS the block line
+  arena.trigger=(b+1)*TUNE.blockLen+24;                    // v0.58: one step over the line and the cage slams shut BEHIND you
   arena.block=b;
 }
 /* the cage closes: the wall drops AHEAD at the district line,
@@ -1633,11 +1626,11 @@ function startBoss(){
   /* a fixed ~820px cage, not a fraction of the block: narrow enough that BOTH
      barriers are on screen at once, so it reads as a cage instead of "a long
      street with a wall somewhere behind me". (Talon, 2026-11-11.) */
-  const hi=b*len+len, lo=hi-TUNE.arenaWide;      // v0.48 (Talon): the arena line sits ON the block line
+  const lo=(b+1)*len, hi=lo+TUNE.arenaWide;      // v0.58: the cage's LEFT wall is the block line (THE DOOR waits just before it)
   /* 🧟 v0.25: he waits at the FAR end of the cage (Talon), not right behind you.
      You walked in from the left and the cage closed ahead of you, so you're at
      the right wall — he's across the whole arena. Room to read him. */
-  const e=makeEnemy(def, lo+60, 1);
+  const e=makeEnemy(def, hi-60, -1);             // v0.58: you came in at the left wall; he waits at the far one
   e.isBoss=true; e.lane=0;
   e.phase=1; e.mode="walk"; e.modeT=0; e.chargeT=TUNE.chargeEvery*0.6;
   e.cracks=0; e.vulnT=0; e.guardT=0;
@@ -2658,7 +2651,7 @@ function drawUnitArt(e,px,by){
   ctx.save();
   ctx.fillStyle="rgba(0,0,0,.28)";                                   // ground shadow
   const BS=e.isBoss?1.25:1;                                         // 👑 v0.57: bosses DRAWN 25% bigger (art only — same hitbox)
-  ctx.beginPath(); ctx.ellipse(px,GROUND+by*0.3-1,W*0.62*BS,4,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(px,GROUND-(e.lane||0)*5-1,W*0.62*BS,4,0,0,Math.PI*2); ctx.fill();   // v0.58: UNDER his feet in every lane (it stayed on the front line, so back-lane mobs floated)
   ctx.translate(px,GROUND+by);
   if(BS!==1) ctx.scale(BS,BS);
   if(e.facing>0) ctx.scale(-1,1);                                    // art faces LEFT
@@ -3402,7 +3395,8 @@ function step(dt){
   burstT-=dt;
   if(burstT<=0){ spawnBurst(); burstT=1.5+Math.random()*1.9; }   // you shouldn't cross a whole block alone
 
-  const nb=Math.floor(P.maxX/TUNE.blockLen);
+  let nb=Math.floor(P.maxX/TUNE.blockLen);
+  if((arena.pending||arena.active)&&arena.block===blockIdx) nb=blockIdx;   // v0.58: the cage is past the line — the block isn't over till he's down
   if(nb>blockIdx){
     const oldD=districtFor(blockIdx);
     const lanceWas=runeUnlocked("lance");
@@ -3417,6 +3411,7 @@ function step(dt){
     let nu=null;
     for(const k in ENEMIES) if(ENEMIES[k].from===blockIdx) nu=ENEMIES[k];
     if(isBossBlock(blockIdx)){ armBoss(blockIdx); banner("BLOCK "+(blockIdx+1)+" — THE END OF THE LINE"); }
+    else if(arena.wonAt===blockIdx-1) banner(newD!==oldD?"THE WAY IS OPEN  ⟩⟩ "+newD.name:"THE WAY IS OPEN");   // v0.58: you're already past the line
     else if(newD!==oldD) banner("⟩⟩ "+newD.name);           // the city changes
     else if(nu)          banner("BLOCK "+(blockIdx+1)+" — "+nu.face+" "+nu.name.toUpperCase());
     else if(isVendorBlock(blockIdx)) banner("BLOCK "+(blockIdx+1)+" — THE DOOR");
@@ -3439,7 +3434,7 @@ function step(dt){
     if(P.maxX>arena.hi) P.maxX=arena.hi;
     const b=arena.boss;
     if(!b||b.hp<=0){
-      arena.active=false; arena.boss=null;
+      arena.active=false; arena.boss=null; arena.wonAt=arena.block;
       banner("THE WAY IS OPEN"); sfx("bossDown");
       /* 🧪 v0.25 — a reward you can use RIGHT NOW (Talon: the gold didn't help
          until 5 blocks later). The fight takes your potions; it gives them back. */
@@ -3948,6 +3943,18 @@ function draw(){
     ctx.fillRect(x+s/2-1,y,2,s); ctx.fillRect(x,y+s/2-1,s,2);
     ctx.fillStyle=mixC(D.trim,"#ffffff",0.1); ctx.fillRect(x-4,y+s+3,s+8,3);
   };
+  /* 🪧 v0.58 (Talon: the square signs "don't really read as signs") — a RECTANGULAR board on two
+     chains under a wall bracket, with a ▢ emblem and two lines of "lettering" */
+  const hangSign=(cx,y,style)=>{
+    const bd=style==="wood"?"#7a5232":(style==="orange"?"#c4561f":"#3d3d48");
+    const em=style==="charcoal"?"#ff9d3c":"#2a2a33", tx=style==="charcoal"?"#ff9d3c":"#f2e6cf";
+    ctx.fillStyle="#2a2a33"; ctx.fillRect(cx-30,y,60,3); ctx.fillRect(cx-32,y-4,5,11);       // bracket + its wall plate
+    ctx.fillRect(cx-17,y+3,2,7); ctx.fillRect(cx+15,y+3,2,7);                                 // the chains
+    ctx.fillStyle=bd; ctx.fillRect(cx-26,y+9,52,26); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.6; ctx.strokeRect(cx-26,y+9,52,26);
+    ctx.fillStyle="rgba(255,255,255,.08)"; ctx.fillRect(cx-24,y+11,48,3);
+    ctx.fillStyle=em; ctx.fillRect(cx-21,y+15,13,13); ctx.fillStyle=bd; ctx.fillRect(cx-17,y+19,5,5);
+    ctx.fillStyle=tx; ctx.globalAlpha=0.85; ctx.fillRect(cx-3,y+16,24,3); ctx.fillRect(cx-3,y+23,17,3); ctx.globalAlpha=1;
+  };
   const LOT=340, l0=Math.floor(cam/LOT)-1;
   for(let i=l0;i<l0+Math.ceil(VW/LOT)+3;i++){
     const wx=i*LOT, bw=LOT-16-Math.floor(hash32(i*3+7)*34), px=wx-cam;
@@ -3981,12 +3988,7 @@ function draw(){
     }
     ctx.fillStyle=mixC(D.trim,"#000000",0.15); ctx.fillRect(px+bw-12,top+6,5,h-6);          // drainpipe
     ctx.fillRect(px+bw-14,BASE-6,9,6);
-    if(hv<0.4&&!nearDoor(wx+bw/cols,40)){                                                    // a hanging square sign, BETWEEN the windows
-      const sx=px+bw/cols-17, sy=BASE-150;
-      ctx.fillStyle="#2a2a33"; ctx.fillRect(sx-2,sy-14,22,3); ctx.fillRect(sx+16,sy-14,2,8);
-      ctx.fillStyle="#c4561f"; ctx.fillRect(sx+5,sy-6,24,24); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(sx+5,sy-6,24,24);
-      ctx.fillStyle="#2a2a33"; ctx.fillRect(sx+12,sy+1,10,10);
-    }
+    if(hv<0.4&&!nearDoor(wx+bw/cols,90)) hangSign(px+bw/cols,BASE-153,hv<0.2?"orange":"charcoal");   // v0.58: a real hanging SIGN, between the windows
   }
   /* embers / dust drifting through the worse districts */
   if(D.motes){
@@ -4001,32 +4003,59 @@ function draw(){
     }
     ctx.globalAlpha=1;
   }
-  /* 🚪 THE DOORWAYS — rectangular, set INTO the facade, one look per state (Sheet D) */
+  /* 🚪 THE DOORWAYS — rectangular, set INTO the facade. v0.58 (Talon): every door stays CLOSED;
+     what you know shows ON it, in the middle where you can see it — 🔒 a padlock (tried it, or
+     Dowsing) · ✖ a chalk X (you searched it) · and Dowsing's stash read is just LIGHT UNDER THE DOOR.
+     Without Dowsing, a door you haven't touched is a plain closed door. */
   const b0=Math.max(0,Math.floor(cam/TUNE.blockLen)-1);
-  const dowse=upg("dowsing");
+  const dowse=upg("dowsing"), spills=[];       // light that falls ON the sidewalk is drawn after it
   for(let k=b0;k<=b0+3;k++){
     for(const d of doorsForBlock(k)){
       if(d.vendor&&d.spent) continue;
-      const px=d.x-cam; if(px<-80||px>VW+80) continue;
+      const px=d.x-cam; if(px<-120||px>VW+120) continue;
       const w=d.w, h=d.vendor?96:84, top=BASE-h;
-      if(d.vendor){                              // 🕯️ THE DOOR — crooked, wooden, candlelit
-        const gg=ctx.createRadialGradient(px,BASE-h/2,4,px,BASE-h/2,90);
-        gg.addColorStop(0,"rgba(255,190,100,.42)"); gg.addColorStop(1,"rgba(255,190,100,0)");
-        ctx.fillStyle=gg; ctx.fillRect(px-95,top-70,190,h+80);
+      if(d.vendor){
+        /* 🕯️ THE DOOR — crooked, wooden, candlelit, and SHUT with light leaking round its edges.
+           Walk up to it and it swings open on its own (Talon: to the kids it's the PORTAL). */
+        const near=!dead&&!P.hidden&&Math.abs(P.x-d.x)<120;
+        d._op=(d._op||0)+((near?1:0)-(d._op||0))*0.12; if(d._op<0.002) d._op=0;
+        const op=d._op, ease=op*op*(3-2*op);
+        const gg=ctx.createRadialGradient(px,BASE-h/2,4,px,BASE-h/2,90+40*ease);
+        gg.addColorStop(0,"rgba(255,190,100,"+(0.32+0.3*ease)+")"); gg.addColorStop(1,"rgba(255,190,100,0)");
+        ctx.fillStyle=gg; ctx.fillRect(px-140,top-90,280,h+100);
+        if(ease>0.02) spills.push(()=>{                  // the light pours out onto the sidewalk
+          ctx.save(); ctx.globalAlpha=0.55*ease;
+          const rg=ctx.createLinearGradient(0,BASE,0,GROUND+10); rg.addColorStop(0,"rgba(255,207,122,.9)"); rg.addColorStop(1,"rgba(255,207,122,0)");
+          ctx.fillStyle=rg; ctx.beginPath(); ctx.moveTo(px-w/2,BASE); ctx.lineTo(px+w/2,BASE); ctx.lineTo(px+w/2+34,GROUND+10); ctx.lineTo(px-w/2-34,GROUND+10); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        });
         ctx.save(); ctx.translate(px,BASE); ctx.rotate(-0.035);
         ctx.fillStyle="#5a3d24"; ctx.fillRect(-w/2-8,-h-9,w+16,9); ctx.fillRect(-w/2-7,-h,7,h); ctx.fillRect(w/2,-h,7,h);
         ctx.fillStyle="#ffcf7a"; ctx.fillRect(-w/2,-h,w,h);                               // the light inside
-        ctx.fillStyle="#7a5232";                                                          // the door, ajar
-        ctx.beginPath(); ctx.moveTo(-w/2,-h); ctx.lineTo(-w/2+w*0.55,-h+6); ctx.lineTo(-w/2+w*0.55,-2); ctx.lineTo(-w/2,0); ctx.closePath(); ctx.fill();
-        ctx.fillStyle="#4a3019"; for(let q=1;q<4;q++) ctx.fillRect(-w/2+q*w*0.137,-h+3,2,h-5);
-        ctx.fillRect(-w/2,-h*0.7,w*0.55,3); ctx.fillRect(-w/2,-h*0.3,w*0.55,3);
+        if(ease>0.02){ const t=performance.now()/700;                                     // warm motes drifting out
+          for(let i=0;i<6;i++){ const ph=(t+i*0.37)%1; ctx.globalAlpha=ease*(1-ph);
+            ctx.fillStyle="#fff2c0"; ctx.fillRect(-w/2+6+((i*13)%(w-12)),-h*0.2-ph*h*0.8,3,3); }
+          ctx.globalAlpha=1; }
+        /* the leaf, hinged on the LEFT: shut, it sits a hair crooked (light along its right edge
+           and under it); open, it swings toward you and narrows */
+        const lw=(w-3)*(1-0.68*ease), sk=10*ease;
+        ctx.fillStyle="#7a5232";
+        ctx.beginPath(); ctx.moveTo(-w/2,-h+1); ctx.lineTo(-w/2+lw,-h+3-sk*0.6); ctx.lineTo(-w/2+lw,-3+sk*0.4); ctx.lineTo(-w/2,-2); ctx.closePath(); ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle="#4a3019"; for(let q=1;q<4;q++) ctx.fillRect(-w/2+q*lw/4,-h,2,h);
+        ctx.fillRect(-w/2,-h*0.72,lw,3); ctx.fillRect(-w/2,-h*0.3,lw,3);
+        ctx.restore();
+        ctx.strokeStyle="#2e1d0e"; ctx.lineWidth=1.5; ctx.stroke();
+        if(ease<0.5){                                     // the knob + a glowing keyhole, while it's shut
+          ctx.globalAlpha=1-ease*2;
+          ctx.fillStyle="#c9a66b"; ctx.beginPath(); ctx.arc(-w/2+lw-9,-h*0.5,2.6,0,7); ctx.fill();
+          ctx.fillStyle="#ffcf7a"; ctx.fillRect(-w/2+lw-10,-h*0.5+5,2.5,5);
+          ctx.globalAlpha=1; }
         ctx.strokeStyle="#0b0d14"; ctx.lineWidth=2; ctx.strokeRect(-w/2-8,-h-9,w+16,h+9);
         ctx.restore();
-        ctx.fillStyle="#2a2a33"; ctx.fillRect(px+w/2+6,top-6,24,3); ctx.fillRect(px+w/2+26,top-6,2,9);   // its hanging sign
-        ctx.fillStyle="#c4561f"; ctx.fillRect(px+w/2+14,top+3,22,22); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(px+w/2+14,top+3,22,22);
-        ctx.fillStyle="#2a2a33"; ctx.fillRect(px+w/2+20,top+9,10,10);
+        hangSign(px+w/2+38,top-16,"wood");               // its hanging sign
         const cx=px+w/2+22;                                                               // a candle on a little crate
-        ctx.fillStyle="#6b4a2e"; ctx.fillRect(cx-10,BASE-16,20,16); ctx.strokeStyle="#0b0d14"; ctx.strokeRect(cx-10,BASE-16,20,16);
+        ctx.fillStyle="#6b4a2e"; ctx.fillRect(cx-10,BASE-16,20,16); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(cx-10,BASE-16,20,16);
         ctx.fillStyle="#f2e6cf"; ctx.fillRect(cx-3,BASE-28,6,12);
         const fl=1+0.15*Math.sin(performance.now()/90);
         ctx.fillStyle="#ffb347"; ctx.beginPath(); ctx.ellipse(cx,BASE-32,2.6*fl,4.6*fl,0,0,Math.PI*2); ctx.fill();
@@ -4040,39 +4069,37 @@ function draw(){
       if(inArena){ ctx.fillStyle=mixC(D.trim,"#ffffff",0.28); ctx.fillRect(px-w/2-11,top-12,w+22,5); }
       ctx.fillStyle="#07080d"; ctx.fillRect(px-w/2,top,w,h);                             // the dark inside
       const inside=P.hidden&&P.door===d, stash=dowse&&hasStash(d), locked=d.locked&&(d.known||dowse);
-      if(inside||d.looted||(stash&&!locked)){                                             // AJAR
+      if(inside){                                                                         // you're in there: ajar
         ctx.fillStyle=mixC(D.wall,"#000000",0.3);
         ctx.beginPath(); ctx.moveTo(px-w/2,top); ctx.lineTo(px-w/2+11,top+7); ctx.lineTo(px-w/2+11,BASE-5); ctx.lineTo(px-w/2,BASE); ctx.closePath(); ctx.fill();
-        if(stash&&!d.looted){                                                             // ✨ STASH — something's in there
-          const sg=ctx.createRadialGradient(px+4,BASE-14,2,px+4,BASE-14,34);
-          sg.addColorStop(0,"rgba(255,190,90,.75)"); sg.addColorStop(1,"rgba(255,190,90,0)");
-          ctx.fillStyle=sg; ctx.fillRect(px-w/2,top,w,h);
-          ctx.fillStyle="#c4561f"; ctx.fillRect(px-4,BASE-16,16,13); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.4; ctx.strokeRect(px-4,BASE-16,16,13);
-          ctx.fillStyle="#ffcf7a"; ctx.fillRect(px+1,BASE-12,6,5);
-        }
-        if(d.looted&&!inside){                                                            // ✖ searched — a chalk X
-          ctx.strokeStyle="rgba(200,200,214,.55)"; ctx.lineWidth=2; ctx.beginPath();
-          ctx.moveTo(px-4,BASE-24); ctx.lineTo(px+10,BASE-10); ctx.moveTo(px+10,BASE-24); ctx.lineTo(px-4,BASE-10); ctx.stroke();
-        }
       } else {                                                                            // CLOSED
         ctx.fillStyle=inArena?mixC(D.trim,"#000000",0.1):mixC(D.wall,"#000000",0.32);
-        ctx.fillRect(px-w/2+2,top+2,w-4,h-2);
+        ctx.fillRect(px-w/2+2,top+2,w-4,h-(stash?5:2));
         ctx.fillStyle=mixC(D.wall,"#000000",0.5);
-        ctx.fillRect(px-w/2+7,top+8,w-14,h*0.36); ctx.fillRect(px-w/2+7,top+h*0.5,w-14,h*0.42);
+        ctx.fillRect(px-w/2+7,top+8,w-14,h*0.3); ctx.fillRect(px-w/2+7,top+h*0.58,w-14,h*0.3);
         if(inArena){                                                                      // the sturdy COVER door: ▢ emblem + hazard base
-          aSq(ctx,px,top+h*0.3,6,{gold:"#9aa0b5",clothD:"#2a2a33",ol:"#0b0d14"});
+          aSq(ctx,px,top+h*0.2,6,{gold:"#9aa0b5",clothD:"#2a2a33",ol:"#0b0d14"});
           ctx.save(); ctx.beginPath(); ctx.rect(px-w/2+2,BASE-10,w-4,10); ctx.clip();
           for(let s2=-2;s2<10;s2++){ ctx.fillStyle=s2%2?"#ff9d3c":"#1a1a20"; ctx.beginPath();
             ctx.moveTo(px-w/2+s2*8,BASE); ctx.lineTo(px-w/2+s2*8+8,BASE); ctx.lineTo(px-w/2+s2*8+18,BASE-10); ctx.lineTo(px-w/2+s2*8+10,BASE-10); ctx.closePath(); ctx.fill(); }
           ctx.restore();
         }
-        ctx.fillStyle="#9aa0b5"; ctx.fillRect(px+w/2-10,top+h*0.55,4,4);                   // the knob
-        if(locked){                                                                       // 🔒 LOCKED — an orange square padlock on a hasp
-          ctx.fillStyle="#2a2a33"; ctx.fillRect(px-w/2+4,top+h*0.48,w-8,5);
-          ctx.strokeStyle="#c9cad6"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px,top+h*0.53,5.5,Math.PI,0); ctx.stroke();
-          ctx.fillStyle="#ff9d3c"; ctx.fillRect(px-8,top+h*0.53,16,14); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(px-8,top+h*0.53,16,14);
-          ctx.fillStyle="#2a1a10"; ctx.fillRect(px-1.5,top+h*0.53+4,3,6);
-          if(stash){ ctx.fillStyle="rgba(255,190,90,.55)"; ctx.fillRect(px-w/2+3,BASE-3,w-6,3); }   // light leaking under it
+        ctx.fillStyle="#9aa0b5"; ctx.fillRect(px+w/2-10,top+h*0.5,4,4);                    // the knob
+        const my=top+h*0.44;                                                              // the MIDDLE of the door: where marks go
+        if(d.looted){                                                                     // ✖ searched — a big chalk X
+          ctx.strokeStyle="rgba(222,222,232,.7)"; ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.beginPath();
+          ctx.moveTo(px-9,my-9); ctx.lineTo(px+9,my+9); ctx.moveTo(px+9,my-9); ctx.lineTo(px-9,my+9); ctx.stroke(); ctx.lineCap="butt";
+        } else if(locked){                                                                // 🔒 LOCKED — an orange square padlock on a hasp
+          ctx.fillStyle="#2a2a33"; ctx.fillRect(px-w/2+4,my-3,w-8,5);
+          ctx.strokeStyle="#c9cad6"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px,my+1,5.5,Math.PI,0); ctx.stroke();
+          ctx.fillStyle="#ff9d3c"; ctx.fillRect(px-8,my+1,16,14); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(px-8,my+1,16,14);
+          ctx.fillStyle="#2a1a10"; ctx.fillRect(px-1.5,my+5,3,6);
+        }
+        if(stash){                                                                        // ✨ Dowsing: LIGHT UNDER THE DOOR
+          const fl2=0.8+0.2*Math.sin(performance.now()/260+d.x);
+          ctx.fillStyle="rgba(255,214,140,"+fl2+")"; ctx.fillRect(px-w/2+2,BASE-4,w-4,4);
+          spills.push(()=>{ const sg=ctx.createLinearGradient(0,BASE,0,BASE+20); sg.addColorStop(0,"rgba(255,196,100,"+(0.7*fl2)+")"); sg.addColorStop(1,"rgba(255,196,100,0)");
+            ctx.fillStyle=sg; ctx.beginPath(); ctx.moveTo(px-w/2+2,BASE); ctx.lineTo(px+w/2-2,BASE); ctx.lineTo(px+w/2+16,BASE+20); ctx.lineTo(px-w/2-16,BASE+20); ctx.closePath(); ctx.fill(); });
         }
       }
       ctx.strokeStyle="#0b0d14"; ctx.lineWidth=2; ctx.strokeRect(px-w/2-6,top,w+12,h);
@@ -4083,6 +4110,7 @@ function draw(){
   ctx.fillStyle=mixC(D.trim,"#8f95aa",0.22); ctx.fillRect(-8,BASE,VW+16,SW+7);              // the walking surface
   ctx.fillStyle=mixC(D.trim,"#000000",0.2);
   { const j0=Math.floor(cam/70)-1; for(let i=j0;i<j0+Math.ceil(VW/70)+3;i++){ const x=i*70-cam; ctx.fillRect(x,BASE,2,SW+7); } }
+  for(const f of spills) f();                                                               // 🚪 door light on the pavement
   ctx.fillStyle=mixC(D.trim,"#ffffff",0.25); ctx.fillRect(-8,GROUND+7,VW+16,2);               // the curb's lip
   ctx.fillStyle=mixC(D.trim,"#000000",0.3);  ctx.fillRect(-8,GROUND+9,VW+16,8);               // the curb face
   ctx.fillStyle=D.ground; ctx.fillRect(-8,GROUND+17,VW+16,VH-GROUND);                         // the road
