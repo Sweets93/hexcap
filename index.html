@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.54 — Sergeant</title>
+<title>HexCap v0.55 — Breacher</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.54 — SERGEANT</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.55 — BREACHER</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1773,7 +1773,13 @@ function aDot(c,x,y,r,fill,p){ c.beginPath(); c.arc(x,y,r,0,Math.PI*2); aFill(c,
 function aFace(c,cx,cy,s,p,mood,grit){
   c.save(); c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=p.ol; c.fillStyle=p.ol;
   const ex1=cx-s*0.3, ex2=cx+s*0.14, ey=cy+s*0.02;
-  if(mood==="stun"){                                   // ✖ ✖
+  if(mood==="dazed"){                                  // @ @  dazed — spiral eyes (the Breacher sheet)
+    /* a RING with a dot (◎) — a true spiral is a few pixels at game size and fills in to a blob */
+    c.lineWidth=Math.max(1,s*0.055);
+    for(const ex of [ex1,ex2]){
+      c.beginPath(); c.arc(ex,ey,s*0.14,0,Math.PI*2); c.stroke();
+      c.beginPath(); c.arc(ex+s*0.035,ey+s*0.03,s*0.045,0,Math.PI*2); c.fill(); }
+  } else if(mood==="ko"||mood==="stun"){                // ✖ ✖  — defeated, and only defeated
     c.lineWidth=Math.max(1.2,s*0.1);
     for(const ex of [ex1,ex2]){ const q=s*0.09;
       c.beginPath(); c.moveTo(ex-q,ey-q); c.lineTo(ex+q,ey+q); c.moveTo(ex+q,ey-q); c.lineTo(ex-q,ey+q); c.stroke(); }
@@ -2353,7 +2359,121 @@ const UNIT_ART={
    👑 v0.54 BOSS ART (Sheet E) — bosses are drawn like the gang now, bigger, and each boss's
    TRICK is readable on his body. Keyed by boss id. Bosses without art keep the old box.
    ========================================================== */
+/* the Breacher's battering plate: steel, a hazard-stripe band, square rivets */
+function batterPlate(c,x,y,w,h,p,reinforced,cracked,hot){
+  aBox(c,x,y,w,h,0.06*w,p.metal,p);
+  if(reinforced) aBoxT(c,x+0.04*w,y+0.04*h,w*0.92,h*0.92,p.metalD,p);
+  const bx=x+0.12*w, by=y+0.3*h, bw=w*0.76, bh=h*0.4;
+  c.save(); c.beginPath(); c.rect(bx,by,bw,bh); c.clip();
+  c.fillStyle=hot?"#ff5a1f":p.accent; c.fillRect(bx,by,bw,bh);
+  c.fillStyle=p.ol;
+  for(let i=-3;i<8;i++){ const sx=bx+i*bh*0.9; c.beginPath(); c.moveTo(sx,by+bh); c.lineTo(sx+bh*0.45,by+bh); c.lineTo(sx+bh*0.45+bh,by); c.lineTo(sx+bh,by); c.closePath(); c.fill(); }
+  c.restore();
+  c.save(); c.strokeStyle=p.ol; c.lineWidth=1.5; c.strokeRect(bx,by,bw,bh); c.restore();
+  const rv=[[0.12,0.12],[0.88,0.12],[0.12,0.88],[0.88,0.88]].concat(reinforced?[[0.5,0.12],[0.5,0.88]]:[]);
+  for(const [rx,ry] of rv) aBoxT(c,x+rx*w-0.045*w,y+ry*h-0.045*w,0.09*w,0.09*w,p.tank,p);
+  if(cracked){ c.save(); c.strokeStyle=p.ol; c.lineWidth=1.4; c.beginPath();
+    c.moveTo(x+0.55*w,y+0.05*h); c.lineTo(x+0.45*w,y+0.32*h); c.lineTo(x+0.58*w,y+0.5*h); c.lineTo(x+0.46*w,y+0.78*h);
+    c.moveTo(x+0.58*w,y+0.5*h); c.lineTo(x+0.75*w,y+0.62*h); c.stroke(); c.restore(); }
+}
 const BOSS_ART={
+  breacher(c,W,H,p,e,m){
+    /* 🧱 THE BREACHER (Art/Sheet E2 - The Breacher.png) — "a wall that walks." His trick runs
+       walk → ROAR (the wind-up) → CHARGE → CRASH into the far wall → STUNNED (the window), and
+       below half health he's ENRAGED (faster). His body acts out every beat:
+       ROAR = rears back, fists up, shaking · CHARGE = head down, plate first, speed lines + dust ·
+       CRASH = an impact burst the instant he hits · STUNNED = slumped, arms down, spiral eyes ·
+       ENRAGED = glowing orange-red, steam venting. (The red ‼ and the orbiting stars are drawn
+       over him by the boss overlay.) VETERAN: a reinforced plate while his shield holds.
+       DREAD: darker (automatic), a cracked plate, scars, glowing eyes. */
+    const down=e.downT!==undefined, hurt=e.flash>0&&!down;
+    const live=!down&&arena&&arena.active&&arena.boss===e;
+    const mode=live?(e.mode||"walk"):"walk", vet=!!e.def.rankName, dread=e.def.rankName==="DREAD";
+    const raged=!down&&!!e.raged;
+    const crashT=mode==="stun"?(TUNE.chargeStun-(e.modeT||0)):99;          // seconds since he hit the wall
+    const crash=crashT<0.35, stunned=mode==="stun"&&!crash;
+    const walking=mode==="walk"&&!hurt&&!down;
+    const dip=walking?Math.abs(Math.sin(e.bob*0.8))*0.04*H:0;
+    const face=down?"ko":hurt?"hurt":(stunned||crash)?"dazed":m;
+    // the stomp / the lean / the slump
+    if(mode==="charge"){                          // speed lines + dust behind him
+      c.save(); c.globalAlpha*=0.55; c.strokeStyle="#e8e3d4"; c.lineWidth=2.5; c.lineCap="round";
+      for(let i=0;i<4;i++){ const y=-H*(0.3+i*0.17); c.beginPath(); c.moveTo(W*(0.7+i*0.08),y); c.lineTo(W*(1.4+i*0.08),y); c.stroke(); }
+      c.globalAlpha=0.5; c.fillStyle="#c9c3b6";
+      for(let i=0;i<4;i++){ const t=(e.bob*0.7+i*0.37)%1; c.beginPath(); c.arc(W*(0.45+t*0.9),-H*0.05-t*H*0.12,4+t*9,0,Math.PI*2); c.fill(); }
+      c.restore();
+    }
+    aLegs(c,W,H,p,0.3,0.24,0.26,walking?e.bob*0.8:(mode==="charge"?e.bob*2:0));
+    c.save();
+    if(mode==="charge") c.rotate(-0.2);
+    else if(mode==="wind"){ c.rotate(0.12); c.translate((Math.random()-0.5)*1.6,(Math.random()-0.5)*1.6); }
+    else if(stunned){ c.translate(0,0.06*H); c.rotate(0.08); }
+    else if(crash) c.rotate(0.14*(1-crashT/0.35));
+    c.translate(0,dip);
+    if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
+    const fs=0.17*W;
+    // BACK arm + fist
+    const armUp=mode==="wind";
+    aBox(c,0.34*W,armUp?-0.98*H:-0.64*H,0.26*W,armUp?0.36*H:0.32*H,0.06*W,p.clothD,p);
+    aFist(c,0.47*W,armUp?-0.98*H:stunned?-0.22*H:-0.3*H,fs,p);
+    aBoxT(c,0.47*W-0.04*W,(armUp?-0.98*H:stunned?-0.22*H:-0.3*H)-0.04*W,0.08*W,0.08*W,p.tank,p);
+    // the armoured body
+    aBox(c,-0.5*W,-0.8*H,1.0*W,0.54*H,0.08*W,p.cloth,p);
+    aBox(c,0.26*W,-0.88*H,0.44*W,0.27*H,0.12*W,vet?p.metal:p.cloth,p);        // back shoulder pad…
+    c.save(); c.beginPath(); c.rect(0.3*W,-0.86*H,0.36*W,0.23*H); c.clip();
+    c.strokeStyle=raged?"#ff5a1f":p.accent; c.lineWidth=0.07*W;
+    for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(0.26*W+i*0.16*W,-0.6*H); c.lineTo(0.42*W+i*0.16*W,-0.9*H); c.stroke(); }
+    c.restore();
+    // the small head in its square helmet
+    const hy=armUp?-0.04*H:0;
+    c.save(); if(armUp) c.rotate(0.08);
+    aBox(c,-0.24*W,-1.03*H+hy,0.48*W,0.25*H,0.06*W,p.cloth,p);
+    aSq(c,0,-1.03*H+hy,0.06*W,p,p.metalD,p.tank);                           // ▢ the helmet badge
+    aBox(c,-0.19*W,-0.94*H+hy,0.38*W,0.2*H,0.03*W,p.skin,p);                // the face window
+    c.shadowBlur=0;
+    aFace(c,-0.03*W,-0.86*H+hy,0.32*W,p,face);
+    if(dread&&!down&&!hurt){
+      const s=0.32*W, cx=-0.03*W, cy=-0.86*H+hy;
+      c.save(); c.strokeStyle="#7a2a2a"; c.lineWidth=1.3; c.beginPath();
+      c.moveTo(cx+0.12*s,cy-0.04*s); c.lineTo(cx+0.32*s,cy+0.18*s); c.stroke();
+      c.shadowColor="#ff9d3c"; c.shadowBlur=8; c.fillStyle="#ffb347";
+      for(const ex of [cx-0.3*s,cx+0.14*s]){ c.beginPath(); c.arc(ex,cy+0.02*s,0.08*s,0,Math.PI*2); c.fill(); }
+      c.restore();
+    }
+    c.restore();
+    if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
+    // the front shoulder pad
+    aBox(c,-0.7*W,-0.88*H,0.44*W,0.27*H,0.12*W,vet?p.metal:p.cloth,p);
+    c.save(); c.beginPath(); c.rect(-0.66*W,-0.86*H,0.36*W,0.23*H); c.clip();
+    c.strokeStyle=raged?"#ff5a1f":p.accent; c.lineWidth=0.07*W;
+    for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(-0.7*W+i*0.16*W,-0.6*H); c.lineTo(-0.54*W+i*0.16*W,-0.9*H); c.stroke(); }
+    c.restore();
+    // THE PLATE (thrust forward in the charge)
+    c.shadowBlur=0;
+    const px0=mode==="charge"?-0.74*W:-0.62*W;
+    batterPlate(c,px0,-0.7*H,0.74*W,0.42*H,p,vet&&e.shieldHp>0,dread,raged);
+    // the FRONT arm + fist (up in the roar, down when stunned)
+    if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
+    aBox(c,-0.66*W,armUp?-0.98*H:-0.62*H,0.24*W,armUp?0.36*H:0.3*H,0.06*W,p.clothD,p);
+    const ffy=armUp?-0.98*H:stunned?-0.2*H:-0.3*H, ffx=mode==="charge"?-0.86*W:-0.56*W;
+    c.shadowBlur=0;
+    aFist(c,ffx,ffy,fs,p); aBoxT(c,ffx-0.04*W,ffy-0.04*W,0.08*W,0.08*W,p.tank,p);
+    c.restore();
+    if(raged&&!down){                            // steam venting off the helmet
+      const t=performance.now()/600;
+      c.save(); c.fillStyle="#f2efe8";
+      for(let i=0;i<3;i++){ const k=((t+i/3)%1); c.globalAlpha*=1; c.globalAlpha=0.45*(1-k);
+        c.beginPath(); c.arc((i-1)*0.18*W+Math.sin(t*3+i)*3,-1.1*H-k*0.3*H,3+k*7,0,Math.PI*2); c.fill(); }
+      c.restore();
+    }
+    if(crash){                                    // 💥 THE CRASH — an impact burst where the plate met the wall
+      const k=crashT/0.35;
+      c.save(); c.globalAlpha=1-k; c.fillStyle="#ffd84a"; c.strokeStyle=p.ol; c.lineWidth=1.5;
+      c.translate(-0.9*W,-0.5*H); c.beginPath();
+      for(let i=0;i<16;i++){ const an=i*Math.PI/8, r=(i%2?0.18:0.42)*W*(0.7+0.6*k); if(i) c.lineTo(Math.cos(an)*r,Math.sin(an)*r); else c.moveTo(Math.cos(an)*r,Math.sin(an)*r); }
+      c.closePath(); c.fill(); c.stroke(); c.restore();
+    }
+  },
   sergeant(c,W,H,p,e,m){
     /* 🚔 THE SERGEANT (Art/Sheet E1 - The Sergeant.png) — the squad leader. His trick: SHIELDED
        WHILE HIS SQUAD STANDS. So: while his men are up he stands ARMS CROSSED inside a square
@@ -2449,7 +2569,9 @@ function drawUnitArt(e,px,by){
   const d=e.def, fn=e.isBoss ? (d&&BOSS_ART[d.id]) : (d&&d.key&&UNIT_ART[d.key]);   // v0.54: bosses get art too
   if(!fn) return false;
   const W=d.w, H=d.h, p=artPal(e);
-  const mood=(e.stun>0||e.downT!==undefined)?"stun":(e.flash>0?"hurt":"");
+  /* v0.55 (Talon): ✖✖ ONLY means defeated. A hex hit also STAGGERS (stun), and staggered wore the
+     same ✖✖ — a guy you tapped looked dead. Now: hit = > < · staggered/stunned = spiral (dazed) · down = ✖✖ */
+  const mood=e.downT!==undefined?"ko":(e.flash>0?"hurt":(e.stun>0?"dazed":""));
   e._atk=e.atkT>0?Math.sin((1-e.atkT/0.3)*Math.PI):0;              // 0 → 1 → 0 over the swing
   ctx.save();
   ctx.fillStyle="rgba(0,0,0,.28)";                                   // ground shadow
