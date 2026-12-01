@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.53 — Curse Wisp</title>
+<title>HexCap v0.54 — Sergeant</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.53 — CURSE WISP</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.54 — SERGEANT</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1747,10 +1747,12 @@ function artShade(hex,k){
   return "rgb("+Math.round((n>>16)*k)+","+Math.round((n>>8&255)*k)+","+Math.round((n&255)*k)+")";
 }
 function artPal(e){
-  const lane=e.lane||0, fl=e.flash>0, key=lane+(fl?"f":"");
+  const lane=e.lane||0, fl=e.flash>0, dread=!!(e.isBoss&&e.def&&e.def.rankName==="DREAD"), key=lane+(fl?"f":"")+(dread?"d":"");
   if(ART_CACHE[key]) return ART_CACHE[key];
   const p={}, k=1-lane*0.13;
-  for(const c in ART_BASE) p[c]=(c==="ol")?ART_BASE.ol:(fl?(c==="mouth"?"#7a3a4a":"#fff4e8"):artShade(ART_BASE[c],k));
+  /* v0.54: a DREAD boss wears the faction darker (Talon's sheet: "darker palette, scars, glowing eyes") */
+  const dk=c=>!dread?1:((c==="skin"||c==="skinD")?0.86:(c==="accent"||c==="gold"||c==="red")?1:0.7);
+  for(const c in ART_BASE) p[c]=(c==="ol")?ART_BASE.ol:(fl?(c==="mouth"?"#7a3a4a":"#fff4e8"):artShade(ART_BASE[c],k*dk(c)));
   return (ART_CACHE[key]=p);
 }
 function aRR(c,x,y,w,h,r){
@@ -2347,10 +2349,105 @@ const UNIT_ART={
     c.restore();
   }
 };
+/* ==========================================================
+   👑 v0.54 BOSS ART (Sheet E) — bosses are drawn like the gang now, bigger, and each boss's
+   TRICK is readable on his body. Keyed by boss id. Bosses without art keep the old box.
+   ========================================================== */
+const BOSS_ART={
+  sergeant(c,W,H,p,e,m){
+    /* 🚔 THE SERGEANT (Art/Sheet E1 - The Sergeant.png) — the squad leader. His trick: SHIELDED
+       WHILE HIS SQUAD STANDS. So: while his men are up he stands ARMS CROSSED inside a square
+       orange WARD; right before he calls a squad, MEGAPHONE UP and shouting (the telegraph);
+       when the last man drops the ward SHATTERS into squares and he walks at you, exposed.
+       VETERAN: heavier armour + a riot shield held IN FRONT (it blocks frontal shots, so you
+       must see it). DREAD: a darker uniform, scars, glowing eyes. */
+    const down=e.downT!==undefined, hurt=e.flash>0&&!down;
+    const live=!down&&arena&&arena.active&&arena.boss===e;
+    const guarded=live&&enemies.some(s=>s.summon&&s.hp>0);
+    const calling=!down&&!hurt&&((e.callT||0)>0||(live&&!guarded&&arena.summonT>0&&arena.summonT<0.6));
+    const vet=!!e.def.rankName, dread=e.def.rankName==="DREAD";
+    const walking=!down&&!hurt&&!guarded&&!calling;
+    const dip=walking?Math.abs(Math.sin(e.bob))*0.025*H:0, sw=walking?Math.sin(e.bob)*0.04*H:0;
+    const lw=Math.max(1.5,H*0.045);
+    const arm=(SB,S,E,F,aw)=>{                   // shoulder block + forearm as ONE silhouette (the v0.39 rule)
+      const sh=()=>aRR(c,SB[0],SB[1],SB[2],SB[3],0.07*W);
+      const fo=()=>{ c.beginPath(); c.moveTo(S[0],S[1]); c.lineTo(E[0],E[1]); c.lineTo(F[0],F[1]); };
+      c.save(); c.lineJoin="round"; c.lineCap="round";
+      c.strokeStyle=p.ol; c.lineWidth=aw+2.8; fo(); c.stroke(); c.lineWidth=lw*2; sh(); c.stroke();
+      c.strokeStyle=p.skin; c.lineWidth=aw; fo(); c.stroke(); c.fillStyle=vet?p.metal:p.cloth; sh(); c.fill();
+      c.restore();
+    };
+    aLegs(c,W,H,p,0.3,0.26,0.2,walking?e.bob:0);
+    c.save(); c.translate(0,dip);
+    // the BACK arm (behind him): fist on the hip while he shouts, hanging while he walks
+    if(!guarded) arm([0.22*W,-0.7*H,0.3*W,0.16*H],[0.36*W,-0.6*H],[0.5*W,-0.46*H],
+                     calling?[0.36*W,-0.4*H]:[0.52*W,-0.36*H-sw],0.2*W);
+    if(!guarded&&!down) aFist(c,calling?0.36*W:0.52*W,calling?-0.4*H:-0.36*H-sw,0.11*W,p);
+    // barrel chest, belt, baton, ▢ badge
+    aBox(c,-0.46*W,-0.68*H,0.92*W,0.44*H,0.06*W,p.cloth,p);
+    if(vet) aBoxT(c,-0.3*W,-0.64*H,0.5*W,0.22*H,p.metal,p);      // VETERAN chest plate
+    aSq(c,0.13*W,-0.56*H,0.07*W,p,p.accent,p.tank);               // ▢ chest badge
+    aBelt(c,-0.48*W,-0.3*H,0.96*W,0.08*H,p,-0.08*W,p.tank);
+    aBoxT(c,0.22*W,-0.34*H,0.08*W,0.2*H,p.clothD,p);               // baton on the hip
+    // the near shoulder + its CHEVRONS (rank) — always on show
+    aBox(c,0.14*W,-0.72*H,0.34*W,0.17*H,0.06*W,vet?p.metal:p.cloth,p);
+    c.save(); c.strokeStyle=p.accent; c.lineWidth=Math.max(1.5,W*0.045); c.lineJoin="miter"; c.lineCap="butt";
+    for(let i=0;i<2;i++){ const y=-0.6*H-i*0.045*H; c.beginPath(); c.moveTo(0.21*W,y+0.02*H); c.lineTo(0.31*W,y-0.02*H); c.lineTo(0.41*W,y+0.02*H); c.stroke(); }
+    c.restore();
+    // the FRONT arm, by pose
+    if(guarded&&!down){                          // ARMS CROSSED — "my men will handle you"
+      aBox(c,-0.44*W,-0.56*H,0.82*W,0.12*H,0.05*W,p.skin,p);
+      aBox(c,-0.38*W,-0.48*H,0.8*W,0.12*H,0.05*W,p.skin,p);
+      aBoxT(c,0.3*W,-0.57*H,0.14*W,0.15*H,p.cloth,p); aBoxT(c,-0.48*W,-0.49*H,0.14*W,0.15*H,p.cloth,p);
+    } else if(calling){                          // MEGAPHONE UP
+      arm([-0.5*W,-0.72*H,0.32*W,0.16*H],[-0.36*W,-0.62*H],[-0.5*W,-0.5*H],[-0.56*W,-0.64*H],0.2*W);
+    } else {
+      arm([-0.5*W,-0.72*H,0.32*W,0.16*H],[-0.36*W,-0.62*H],[-0.5*W,-0.48*H],[-0.54*W,-0.36*H+sw],0.2*W);
+      if(!down) aFist(c,-0.54*W,-0.36*H+sw,0.11*W,p);
+    }
+    // head + peaked cap + the big ▢ cap badge
+    aBox(c,-0.32*W,-0.95*H,0.62*W,0.35*H,0.05*W,p.skin,p);       // a smaller head on broad shoulders
+    aBox(c,-0.43*W,-1.09*H,0.86*W,0.16*H,0.07*H,p.cloth,p);
+    aBox(c,-0.36*W,-0.95*H,0.72*W,0.06*H,0.02*W,p.clothD,p);
+    aBox(c,-0.66*W,-0.9*H,0.48*W,0.045*H,0.02*W,p.clothD,p);
+    aSq(c,-0.06*W,-1.01*H,0.09*W,p,p.metal,p.tank);
+    aFace(c,-0.1*W,-0.77*H,0.44*W,p,m);
+    if(dread&&!down&&!(e.flash>0)){              // DREAD: scars + glowing eyes
+      const s=0.44*W, cx=-0.1*W, cy=-0.77*H;
+      c.save(); c.strokeStyle="#7a2a2a"; c.lineWidth=1.3;
+      c.beginPath(); c.moveTo(cx+0.12*s,cy-0.05*s); c.lineTo(cx+0.32*s,cy+0.18*s); c.moveTo(cx+0.2*s,cy-0.06*s); c.lineTo(cx+0.38*s,cy+0.12*s); c.stroke();
+      c.shadowColor="#ff9d3c"; c.shadowBlur=8; c.fillStyle="#ffb347";
+      for(const ex of [cx-0.3*s,cx+0.14*s]){ c.beginPath(); c.arc(ex,cy+0.02*s,0.075*s,0,Math.PI*2); c.fill(); }
+      c.restore();
+    }
+    if(calling){                                 // 📣 the megaphone, and the shout
+      c.save(); c.lineJoin="round";
+      c.beginPath(); c.moveTo(-0.4*W,-0.74*H); c.lineTo(-0.94*W,-0.84*H); c.lineTo(-0.94*W,-0.6*H); c.lineTo(-0.4*W,-0.68*H); c.closePath();
+      aFill(c,p.metal,p);
+      aBoxT(c,-0.98*W,-0.85*H,0.08*W,0.26*H,p.metalD,p);          // the bell
+      aSq(c,-0.66*W,-0.715*H,0.05*W,p,p.accent,p.tank);            // ▢ an orange square on it
+      c.strokeStyle="#ffd84a"; c.lineWidth=2; c.lineCap="round";
+      for(const [ax,ay] of [[-1.1,-0.92],[-1.18,-0.72],[-1.1,-0.52]]){ c.beginPath(); c.moveTo(-1.0*W,ay*H*0.86+(-0.72*H)*0.14); c.lineTo(ax*W,ay*H); c.stroke(); }
+      c.restore();
+      aFist(c,-0.56*W,-0.64*H,0.11*W,p);
+    }
+    // VETERAN: the riot shield, held IN FRONT while it holds (it blocks frontal shots)
+    if(vet&&e.shieldHp>0&&!down){ c.save(); c.translate(-1.02*W,-0.84*H); riotShieldShape(c,W,H,p,0.42*W,0.8*H); c.restore(); }
+    c.restore();
+    // ▢ THE WARD — while his squad stands
+    if(guarded){
+      const pulse=0.75+0.25*Math.sin(performance.now()/180);
+      c.save(); c.globalAlpha*=0.14; c.fillStyle="#ff9d3c"; c.fillRect(-0.9*W,-1.22*H,1.8*W,1.24*H);
+      c.globalAlpha=0.85*pulse; c.strokeStyle="#ff9d3c"; c.lineWidth=2.6; c.strokeRect(-0.9*W,-1.22*H,1.8*W,1.24*H);
+      c.restore();
+      for(const [qx,qy] of [[-0.9,-1.22],[0.9,-1.22],[-0.9,0.02],[0.9,0.02]]) aSq(c,qx*W,qy*H,0.06*W,p,p.tank,p.gold);
+    }
+  }
+};
 /* draw one unit; returns false if it has no art (bosses) so the caller can fall back */
 function drawUnitArt(e,px,by){
-  const d=e.def, fn=d&&d.key&&UNIT_ART[d.key];
-  if(!fn||e.isBoss) return false;
+  const d=e.def, fn=e.isBoss ? (d&&BOSS_ART[d.id]) : (d&&d.key&&UNIT_ART[d.key]);   // v0.54: bosses get art too
+  if(!fn) return false;
   const W=d.w, H=d.h, p=artPal(e);
   const mood=(e.stun>0||e.downT!==undefined)?"stun":(e.flash>0?"hurt":"");
   e._atk=e.atkT>0?Math.sin((1-e.atkT/0.3)*Math.PI):0;              // 0 → 1 → 0 over the swing
@@ -2861,7 +2958,7 @@ function fireDoom(face){
    growing inside its hexagon; Ember/Fireball blow up in a HEXAGON; every body a Lance pierces
    gets a little hex blip.
    ========================================================== */
-const FXDUR={stamp:0.38,flip:0.26,glyph:0.24,blip:0.32,doom:0.6};
+const FXDUR={stamp:0.38,flip:0.26,glyph:0.24,blip:0.32,doom:0.6,shatter:0.65};
 /* ✦ v0.53 — a curse = a FAST flight (`trav`) + a wisp that LINGERS after it lands (`ling`) */
 const CURSE_LINGER=0.34;
 function curse(x1,y1,x2,y2,trav){ return {x1,y1,x2,y2,trav,ling:CURSE_LINGER,t:trav+CURSE_LINGER,dur:trav+CURSE_LINGER}; }
@@ -2912,6 +3009,11 @@ function drawFx(){
       ctx.globalAlpha=a; ctx.shadowColor="#8fd8ff"; ctx.shadowBlur=14;
       hexPath(ctx,x,y,r); ctx.strokeStyle="#ffffff"; ctx.lineWidth=3; ctx.stroke();
       ctx.globalAlpha=0.5*a; ctx.fillStyle="#8fd8ff"; ctx.fill();
+    } else if(h.kind==="shatter"){              // ▢ the Sergeant's ward breaking into orange squares
+      for(let i=0;i<16;i++){ const an=i*2.399+0.3, d=12+110*k*(0.6+0.4*((i*7)%5)/4), sz=11*(1-0.45*k);
+        ctx.save(); ctx.globalAlpha=a; ctx.translate(x+Math.cos(an)*d,y+Math.sin(an)*d*0.8+30*k*k); ctx.rotate(k*6+i);
+        ctx.fillStyle=i%2?"#ff9d3c":"#ffd08a"; ctx.fillRect(-sz/2,-sz/2,sz,sz);
+        ctx.strokeStyle="#2a0d06"; ctx.lineWidth=1.2; ctx.strokeRect(-sz/2,-sz/2,sz,sz); ctx.restore(); }
     } else if(h.kind==="doom"){                 // 💀 DOOM: the skull EXPLODES, growing inside its hexagon
       const r=14+30*Math.sqrt(k), ring=22+60*k;
       ctx.globalAlpha=0.5*a; hexPath(ctx,x,y,ring); ctx.strokeStyle="#7a2fd0"; ctx.lineWidth=6*a+1; ctx.stroke();
@@ -3182,7 +3284,8 @@ function step(dt){
           if(arena.hadSquad&&!arena.windowSaid){
             arena.windowSaid=true;
             if(!SIM){ shake=Math.min(1,shake+0.5);
-              floats.push({x:b.x,y:GROUND-b.def.h-30,txt:"SHIELD DOWN!",col:"#5ec27a",t:1.4,vy:-24,big:true}); sfx("shieldDown"); }
+              floats.push({x:b.x,y:GROUND-b.def.h-30,txt:"SHIELD DOWN!",col:"#5ec27a",t:1.4,vy:-24,big:true}); sfx("shieldDown");
+              fx("shatter",b.x,GROUND-b.def.h*0.55); }               // ▢ v0.54: the ward breaks into squares
           }
           arena.summonT-=dt;
           if(arena.summonT<=0){
@@ -3196,7 +3299,7 @@ function step(dt){
               s.summon=true;                        // the ONLY things allowed through the cage walls
               enemies.push(s);
             }
-            arena.hadSquad=true;
+            arena.hadSquad=true; b.callT=0.8;              // 📣 v0.54: "ON ME!" — megaphone up
             if(!SIM) floats.push({x:b.x,y:GROUND-b.def.h-30,txt:"ON ME!",col:"#9fd0ff",t:1.1,vy:-28});
           }
         }
@@ -3272,6 +3375,7 @@ function step(dt){
     e.flash=Math.max(0,e.flash-dt); e.hitCD=Math.max(0,e.hitCD-dt);
     if(e.atkT>0) e.atkT=Math.max(0,e.atkT-dt);
     if(e.fireT>0) e.fireT=Math.max(0,e.fireT-dt);                // 🎨 v0.41: muzzle flash + recoil (looks only)
+    if(e.callT>0) e.callT=Math.max(0,e.callT-dt);                // 📣 v0.54: the Sergeant shouting into his megaphone (looks only)
     e.stun=Math.max(0,e.stun-dt); e.bob+=dt*6;
     if(e.daze>0) e.daze=Math.max(0,e.daze-dt);                   // 😵 v0.48: a BIG stun (not hex stagger)
     if(e.laneCD>0) e.laneCD-=dt;
@@ -3453,8 +3557,8 @@ function killed(e,src){
   const c=coinOf(e.def); P.coin+=c; led.earn+=c;
   if(src==="rune") led.runeKillCoin+=c;   // the real Law-of-Return numerator
   splat(e.x,GROUND-e.def.h*0.55);
-  if(!SIM&&!e.isBoss&&e.def.key&&downs.length<24)                 // 💫 v0.36: he goes down flat
-    downs.push({def:e.def,x:e.x,facing:e.facing,lane:e.lane||0,bob:e.bob||0,flash:0,stun:0,
+  if(!SIM&&(e.isBoss?BOSS_ART[e.def.id]:e.def.key)&&downs.length<24)   // 💫 v0.36: he goes down flat (v0.54: bosses with art too)
+    downs.push({def:e.def,isBoss:!!e.isBoss,x:e.x,facing:e.facing,lane:e.lane||0,bob:e.bob||0,flash:0,stun:0,
                 shieldHp:0,aim:0,atkT:0,downT:0,hadShield:(e.shieldHp||0)>0});
   floats.push({x:e.x,y:GROUND-e.def.h-6,txt:"😭",col:"#fff",t:0.95,vy:-54,big:true});
   if(c>0) floats.push({x:e.x+16,y:GROUND-e.def.h-22,txt:"+"+c,col:"#ffd166",t:0.9,vy:-38});
@@ -3740,7 +3844,7 @@ function draw(){
       ctx.fillStyle=col; ctx.fillRect(px-W/2,y,W*Math.max(0,Math.min(1,frac)),3);
     };
     if(d.shield&&e.shieldHp>0){
-      if(!(d.key&&UNIT_ART[d.key]&&!e.isBoss)){            // the art draws its own plate now
+      if(!((d.key&&UNIT_ART[d.key]&&!e.isBoss)||(e.isBoss&&BOSS_ART[d.id]))){   // the art draws its own plate now
         ctx.fillStyle="#cfd6df";
         ctx.fillRect(px+e.facing*(d.w/2+2)-(e.facing>0?0:7),GROUND-d.h+6+by,7,d.h-10);
       }
@@ -3972,7 +4076,8 @@ function draw(){
     if(!open&&b.def.trait!=="enrage"){
       ctx.globalAlpha=0.35+0.15*Math.sin(performance.now()/180);
       ctx.strokeStyle="#9fd0ff"; ctx.lineWidth=3;
-      ctx.beginPath(); ctx.ellipse(bx,by,b.def.w*0.85,b.def.h*0.7,0,0,Math.PI*2); ctx.stroke();
+      if(!BOSS_ART[b.def.id]){                                     // v0.54: a boss with art WEARS his guard (the Sergeant's ward)
+        ctx.beginPath(); ctx.ellipse(bx,by,b.def.w*0.85,b.def.h*0.7,0,0,Math.PI*2); ctx.stroke(); }
       if(b.def.trait==="advance"){                               // armor cracks so far
         ctx.globalAlpha=1; ctx.fillStyle="#c08bff"; ctx.font="bold 13px Verdana";
         ctx.fillText("◆".repeat(b.cracks||0)+"◇".repeat(Math.max(0,TUNE.crackNeed-(b.cracks||0))),bx,GROUND-b.def.h-12);
