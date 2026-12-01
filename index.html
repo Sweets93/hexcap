@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.55 — Breacher</title>
+<title>HexCap v0.56 — Marshal</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.55 — BREACHER</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.56 — MARSHAL</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1911,6 +1911,7 @@ function batonShape(c,W,H,L,p){
 const rot2=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
 /* v0.40 — things a unit DROPS when it's knocked flat (drawn upright, beside the body) */
 const UNIT_DOWN={
+  boss_marshal(c,W,H,p,k){ c.save(); c.globalAlpha*=k; c.translate(-0.25*W,-0.05*H); c.rotate(0.04); rifleShape(c,W,H,p); c.restore(); },
   shield(c,W,H,p,k,e){ if(!e.hadShield) return;                     // only if it wasn't already broken
     c.save(); c.globalAlpha*=k; c.translate(-0.2*W,-0.225*W); c.rotate(Math.PI/2); c.scale(0.45,1);   // lying flat, forward
     riotShieldShape(c,W,H,p,0.5*W,0.74*H); c.restore(); },
@@ -2376,7 +2377,88 @@ function batterPlate(c,x,y,w,h,p,reinforced,cracked,hot){
     c.moveTo(x+0.55*w,y+0.05*h); c.lineTo(x+0.45*w,y+0.32*h); c.lineTo(x+0.58*w,y+0.5*h); c.lineTo(x+0.46*w,y+0.78*h);
     c.moveTo(x+0.58*w,y+0.5*h); c.lineTo(x+0.75*w,y+0.62*h); c.stroke(); c.restore(); }
 }
+/* 🎖️ the Marshal's square chest plate: 0 intact · 1 cracked · 2 more cracks · broken = shattered, orange under it */
+function marshalPlate(c,x,y,w,h,p,stage,broken,t){
+  if(broken){
+    aBoxT(c,x+0.08*w,y+0.08*h,w*0.84,h*0.84,p.accent,p);                    // the orange underneath, exposed
+    const k=Math.min(1,t||0);
+    const shards=[[0.02,0.02,0.4,0.36,-1,-1],[0.58,0.02,0.4,0.3,1,-1],[0.02,0.62,0.34,0.36,-1,1],[0.62,0.6,0.36,0.38,1,1]];
+    for(const [sx,sy,sw,sh,dx,dy] of shards)
+      aBoxT(c,x+sx*w+dx*k*0.18*w,y+sy*h+dy*k*0.14*h,sw*w,sh*h,p.metal,p);   // the pieces, knocked loose
+    return;
+  }
+  aBox(c,x,y,w,h,0.08*w,p.metal,p);
+  for(const [rx,ry] of [[0.14,0.16],[0.86,0.16],[0.14,0.84],[0.86,0.84]]) aBoxT(c,x+rx*w-0.05*w,y+ry*h-0.05*w,0.1*w,0.1*w,p.tank,p);
+  c.save(); c.strokeStyle=p.ol; c.lineWidth=Math.max(1.2,w*0.05); c.lineJoin="miter"; c.beginPath();
+  if(stage>=1){ c.moveTo(x+0.55*w,y+0.06*h); c.lineTo(x+0.42*w,y+0.4*h); c.lineTo(x+0.58*w,y+0.55*h); c.lineTo(x+0.46*w,y+0.94*h); }
+  if(stage>=2){ c.moveTo(x+0.06*w,y+0.5*h); c.lineTo(x+0.3*w,y+0.44*h); c.lineTo(x+0.42*w,y+0.4*h);
+                c.moveTo(x+0.58*w,y+0.55*h); c.lineTo(x+0.8*w,y+0.62*h); c.lineTo(x+0.94*w,y+0.36*h); }
+  c.stroke(); c.restore();
+}
 const BOSS_ART={
+  marshal(c,W,H,p,e,m){
+    /* 🎖️ THE MARSHAL (Art/Sheet E3 - The Marshal.png) — the elite marksman. His trick: swat his
+       rounds home → each one that lands CRACKS his chest plate → three = ARMOR BROKEN, dazed for
+       the whole window. So the plate on his chest shows the real count (intact → 1/3 → 2/3 →
+       SHATTERED, orange underneath), every beat of his 1-1-1 / 2-2-2 volley kicks the rifle with
+       a flash, and while he's broken the rifle drops low and he's dazed. A wide-brim hat with an
+       orange ▢ badge, a long charcoal duster with orange trim, a long scoped rifle.
+       VETERAN: shoulder plates + a bandolier. DREAD: darker (automatic) + scars + glowing eyes. */
+    const down=e.downT!==undefined, hurt=e.flash>0&&!down;
+    const live=!down&&arena&&arena.active&&arena.boss===e;
+    const broken=live&&(e.vulnT||0)>0, stage=(e.cracks|0);
+    const vet=!!e.def.rankName, dread=e.def.rankName==="DREAD";
+    const fire=e.fireT>0?e.fireT:0, kick=fire>0.15?1:fire/0.15;
+    const walking=!down&&!hurt&&!broken;
+    const sw=walking?Math.sin(e.bob)*0.035*H:0;
+    aLegs(c,W,H,p,0.28,0.26,0.17,walking?e.bob:0);
+    // the duster: long tails that swing as he walks
+    c.beginPath(); c.moveTo(-0.4*W,-0.7*H); c.lineTo(0.42*W,-0.7*H); c.lineTo(0.56*W+sw,-0.14*H); c.lineTo(-0.5*W-sw*0.5,-0.14*H); c.closePath();
+    aFill(c,p.cloth,p);
+    c.save(); c.strokeStyle=p.accent; c.lineWidth=Math.max(1.5,W*0.05); c.lineCap="round";      // orange trim
+    c.beginPath(); c.moveTo(-0.5*W-sw*0.5+2,-0.16*H); c.lineTo(0.54*W+sw-2,-0.16*H); c.stroke(); c.restore();
+    if(vet){ aBox(c,0.2*W,-0.74*H,0.3*W,0.14*H,0.05*W,p.metal,p); }               // VETERAN shoulder plate
+    // lapels in orange, framing the plate
+    c.beginPath(); c.moveTo(-0.28*W,-0.7*H); c.lineTo(-0.2*W,-0.7*H); c.lineTo(-0.24*W,-0.34*H); c.lineTo(-0.32*W,-0.34*H); c.closePath(); aFill(c,p.accent,p);
+    c.beginPath(); c.moveTo(0.16*W,-0.7*H); c.lineTo(0.24*W,-0.7*H); c.lineTo(0.26*W,-0.34*H); c.lineTo(0.18*W,-0.34*H); c.closePath(); aFill(c,p.accent,p);
+    // THE PLATE — the crack count, on his chest
+    marshalPlate(c,-0.2*W,-0.56*H,0.36*W,0.2*H,p,stage,broken,broken?Math.min(1,(TUNE.armorWindow-e.vulnT)/0.25):0);
+    if(vet){ c.save(); c.strokeStyle=p.clothD; c.lineWidth=0.07*W; c.beginPath(); c.moveTo(0.26*W,-0.7*H); c.lineTo(-0.3*W,-0.36*H); c.stroke();
+      for(let i=0;i<4;i++) aBoxT(c,0.16*W-i*0.13*W-0.03*W,-0.64*H+i*0.075*H-0.03*W,0.06*W,0.06*W,p.accent,p); c.restore(); }   // bandolier
+    aBelt(c,-0.4*W,-0.33*H,0.8*W,0.07*H,p,-0.04*W,p.tank);
+    // head + the wide-brim hat with its ▢ badge
+    aBox(c,-0.3*W,-0.92*H,0.6*W,0.3*H,0.05*W,p.skin,p);
+    aBox(c,-0.34*W,-1.12*H,0.68*W,0.2*H,0.06*W,p.cloth,p);
+    aBox(c,-0.34*W,-0.98*H,0.68*W,0.05*H,0.02*W,p.clothD,p);
+    aBox(c,-0.7*W,-0.95*H,1.36*W,0.06*H,0.03*W,p.cloth,p);                         // the wide brim
+    aSq(c,-0.02*W,-1.04*H,0.08*W,p,p.accent,p.tank);
+    aFace(c,-0.08*W,-0.8*H,0.42*W,p,m);
+    if(dread&&!down&&!hurt){
+      const s=0.42*W, cx=-0.08*W, cy=-0.8*H;
+      c.save(); c.strokeStyle="#7a2a2a"; c.lineWidth=1.3; c.beginPath(); c.moveTo(cx+0.12*s,cy-0.05*s); c.lineTo(cx+0.32*s,cy+0.18*s); c.stroke();
+      c.shadowColor="#ff9d3c"; c.shadowBlur=8; c.fillStyle="#ffb347";
+      for(const ex of [cx-0.3*s,cx+0.14*s]){ c.beginPath(); c.arc(ex,cy+0.02*s,0.075*s,0,Math.PI*2); c.fill(); }
+      c.restore();
+    }
+    // THE RIFLE — level and kicking while he fires; dropped low while he's broken
+    if(!down){
+      let G,ang;
+      if(hurt){ G=[0.06*W,-0.42*H]; ang=-0.6; }
+      else if(broken){ G=[0.1*W,-0.3*H]; ang=-0.35; }                 // dropped low, under the shattered plate
+      else { G=[0.08*W+0.06*W*kick,-0.6*H]; ang=0.2*kick; }           // scope at his chin, plate in view below
+      const FG=(()=>{ const r=rot2([-0.62*W,0.03*H],ang); return [G[0]+r[0],G[1]+r[1]]; })();
+      const SB=[-0.5*W,-0.72*H,0.32*W,0.16*H], S=[-0.36*W,-0.62*H], E=[(S[0]+FG[0])/2+0.06*W,Math.max(S[1],FG[1])+0.08*H];
+      c.save(); c.lineJoin="round"; c.lineCap="round";                    // the coat sleeve to the fore-grip
+      const sh=()=>aRR(c,SB[0],SB[1],SB[2],SB[3],0.07*W), fo=()=>{ c.beginPath(); c.moveTo(S[0],S[1]); c.lineTo(E[0],E[1]); c.lineTo(FG[0],FG[1]); };
+      c.strokeStyle=p.ol; c.lineWidth=0.2*W+2.8; fo(); c.stroke(); c.lineWidth=Math.max(1.5,H*0.045)*2; sh(); c.stroke();
+      c.strokeStyle=p.cloth; c.lineWidth=0.2*W; fo(); c.stroke(); c.fillStyle=vet?p.metal:p.cloth; sh(); c.fill();
+      c.restore();
+      c.save(); c.translate(G[0],G[1]); c.rotate(ang); rifleShape(c,W,H,p);
+      if(fire>0.17) muzzleFlash(c,-1.78*W,-0.035*H,0.22*W);
+      c.restore();
+      aFist(c,G[0],G[1]+0.02*H,0.1*W,p); aFist(c,FG[0],FG[1],0.1*W,p);
+    }
+  },
   breacher(c,W,H,p,e,m){
     /* 🧱 THE BREACHER (Art/Sheet E2 - The Breacher.png) — "a wall that walks." His trick runs
        walk → ROAR (the wind-up) → CHARGE → CRASH into the far wall → STUNNED (the window), and
@@ -2589,7 +2671,7 @@ function drawUnitArt(e,px,by){
   try{ fn(ctx,W,H,p,e,mood); }catch(_){}
   if(down){
     ctx.restore();
-    const dn=UNIT_DOWN[d.key]; if(dn) dn(ctx,W,H,p,dk,e);              // v0.40: what he drops (the Runner's bat)
+    const dn=UNIT_DOWN[d.key||("boss_"+d.id)]; if(dn) dn(ctx,W,H,p,dk,e);   // v0.56: bosses drop gear too              // v0.40: what he drops (the Runner's bat)
     if(dk>=1){                                                       //   the dizzy swirl over his head — drawn ON TOP
       const sx=H*0.82, sy=-W*0.95-7-Math.sin(e.downT*9)*1.5;
       ctx.save(); ctx.strokeStyle="#e8e8f0"; ctx.lineWidth=1.4; ctx.lineCap="round"; ctx.beginPath();
