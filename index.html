@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.56 — Marshal</title>
+<title>HexCap v0.57 — Street</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.56 — MARSHAL</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.57 — THE STREET</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -2657,8 +2657,10 @@ function drawUnitArt(e,px,by){
   e._atk=e.atkT>0?Math.sin((1-e.atkT/0.3)*Math.PI):0;              // 0 → 1 → 0 over the swing
   ctx.save();
   ctx.fillStyle="rgba(0,0,0,.28)";                                   // ground shadow
-  ctx.beginPath(); ctx.ellipse(px,GROUND+by*0.3-1,W*0.62,4,0,0,Math.PI*2); ctx.fill();
+  const BS=e.isBoss?1.25:1;                                         // 👑 v0.57: bosses DRAWN 25% bigger (art only — same hitbox)
+  ctx.beginPath(); ctx.ellipse(px,GROUND+by*0.3-1,W*0.62*BS,4,0,0,Math.PI*2); ctx.fill();
   ctx.translate(px,GROUND+by);
+  if(BS!==1) ctx.scale(BS,BS);
   if(e.facing>0) ctx.scale(-1,1);                                    // art faces LEFT
   if(e._atk) ctx.translate(-W*0.28*e._atk,0);                        // v0.31: lunge INTO the swing
   const down=e.downT!==undefined, dk=down?Math.min(1,e.downT/0.18):0;
@@ -3898,26 +3900,92 @@ function draw(){
   /* 🐛 THESE LOOPS USED TO BE INDEXED FROM ZERO — past ~15,000px every building
      was behind the player and no new ones were ever generated. Talon walked
      through a literal void with doors floating in it. Now they follow the camera. */
+  /* ==========================================================
+     🏙️ v0.57 SHEET D — THE STREET & DOORWAYS (Art/Sheet D - The Street and Doorways.png)
+     A Square Faction night street, calmer and darker than the characters. Far skyline + mid
+     buildings in parallax, then the NEAR FACADE: real buildings in world space (they move WITH
+     the doors now — the old wall slid under them) with square windows, cornices, awnings,
+     hanging square signs, drainpipes, alleys. A RAISED SIDEWALK that everyone stands ON
+     (Talon: "have our sidewalk go up so everybody's not floating"), a curb, the road below.
+     The district still tints all of it. Purely looks: no positions or hitboxes changed.
+     ========================================================== */
   const D=districtFor(blockIdx);
-  const g=ctx.createLinearGradient(0,0,0,GROUND);
+  const SW=14, BASE=GROUND-SW;                  // the facade meets the sidewalk SW px behind your feet
+  const mixC=(a,b,t)=>{ const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16), ch=(x,s)=>(x>>s)&255;
+    const m=s=>Math.round(ch(A,s)+(ch(B,s)-ch(A,s))*t); return "rgb("+m(16)+","+m(8)+","+m(0)+")"; };
+  const lit=a=>"rgba(255,196,110,"+a+")";
+  const g=ctx.createLinearGradient(0,0,0,BASE);
   g.addColorStop(0,D.sky[0]); g.addColorStop(1,D.sky[1]);
-  ctx.fillStyle=g; ctx.fillRect(-8,-8,VW+16,GROUND+8);
-
-  ctx.fillStyle=D.far;
-  const f0=Math.floor(cam*0.25/170)-2;
-  for(let i=f0;i<f0+Math.ceil(VW/170)+4;i++){
-    const px=i*170-cam*0.25;
-    const h=70+hash32(i*13+5)*120; ctx.fillRect(px,GROUND-h-60,130,h+60);
-  }
-
-  ctx.fillStyle=D.wall; ctx.fillRect(-8,40,VW+16,GROUND-40);
-  const w0=Math.floor(cam*0.6/120)-2;
-  for(let i=w0;i<w0+Math.ceil(VW/120)+4;i++){
-    const px=i*120-cam*0.6;
-    ctx.fillStyle=D.trim; ctx.fillRect(px,60,4,GROUND-60);
-    for(let r=0;r<3;r++){
-      ctx.fillStyle=hash32(i*31+r)>0.55?D.lit:D.dark;
-      ctx.fillRect(px+22,78+r*78,48,40);
+  ctx.fillStyle=g; ctx.fillRect(-8,-8,VW+16,BASE+8);
+  // FAR — the skyline (parallax 0.15)
+  { const f0=Math.floor(cam*0.15/90)-2;
+    for(let i=f0;i<f0+Math.ceil(VW/90)+4;i++){
+      const px=i*90-cam*0.15, h=90+hash32(i*13+5)*150, w=72+hash32(i*7+1)*40;
+      ctx.fillStyle=D.far; ctx.fillRect(px,BASE-h-40,w,h+40);
+      if(hash32(i*17+3)>0.55) ctx.fillRect(px+w*0.4,BASE-h-54,7,16);
+      for(let k=0;k<3;k++) if(hash32(i*29+k)>0.7){ ctx.fillStyle=lit(0.3); ctx.fillRect(px+8+k*20,BASE-h-24+hash32(i+k*5)*h*0.6,4,4); }
+    } }
+  // MID — buildings with square windows (parallax 0.4)
+  { const m0=Math.floor(cam*0.4/150)-2, col=mixC(D.far,D.wall,0.5), lip=mixC(D.far,D.wall,0.25);
+    for(let i=m0;i<m0+Math.ceil(VW/150)+4;i++){
+      const px=i*150-cam*0.4, h=120+hash32(i*41+9)*100, w=124+hash32(i*5+2)*18;
+      ctx.fillStyle=col; ctx.fillRect(px,BASE-h,w,h);
+      ctx.fillStyle=lip; ctx.fillRect(px-3,BASE-h-6,w+6,6);
+      for(let r=0;r<3;r++) for(let c2=0;c2<3;c2++){ const hv=hash32(i*97+r*11+c2*3);
+        if(hv<0.3) continue; ctx.fillStyle=hv>0.78?lit(0.5):"rgba(8,10,18,.5)";
+        ctx.fillRect(px+14+c2*36,BASE-h+16+r*34,14,14); }
+    } }
+  /* NEAR — the facade, in WORLD space (it moves with the doors) */
+  const nearDoor=(x,pad)=>{ const b=Math.floor(x/TUNE.blockLen);
+    for(let k=b-1;k<=b+1;k++){ if(k<0) continue; for(const d of doorsForBlock(k)) if(Math.abs(d.x-x)<pad) return true; }
+    return false; };
+  const win=(x,y,s,on)=>{                       // a square window: frame · pane (lit or dark) · cross mullion · sill
+    ctx.fillStyle=mixC(D.trim,"#000000",0.25); ctx.fillRect(x-3,y-3,s+6,s+6);
+    if(on){ const wg=ctx.createLinearGradient(0,y,0,y+s); wg.addColorStop(0,lit(0.95)); wg.addColorStop(1,"rgba(255,160,70,.85)"); ctx.fillStyle=wg; }
+    else ctx.fillStyle=mixC(D.dark,"#000000",0.25);
+    ctx.fillRect(x,y,s,s);
+    ctx.fillStyle=on?"rgba(120,70,30,.6)":mixC(D.trim,"#000000",0.4);
+    ctx.fillRect(x+s/2-1,y,2,s); ctx.fillRect(x,y+s/2-1,s,2);
+    ctx.fillStyle=mixC(D.trim,"#ffffff",0.1); ctx.fillRect(x-4,y+s+3,s+8,3);
+  };
+  const LOT=340, l0=Math.floor(cam/LOT)-1;
+  for(let i=l0;i<l0+Math.ceil(VW/LOT)+3;i++){
+    const wx=i*LOT, bw=LOT-16-Math.floor(hash32(i*3+7)*34), px=wx-cam;
+    const h=205+hash32(i*19+4)*70, top=BASE-h, hv=hash32(i*53+1);
+    ctx.fillStyle=mixC(D.far,"#000000",0.35); ctx.fillRect(px+bw,BASE-150,LOT-bw,150);      // the alley
+    if(hv>0.55){ ctx.save(); ctx.strokeStyle=mixC(D.trim,"#ffffff",0.08); ctx.lineWidth=1;   // chain-link
+      ctx.beginPath(); ctx.rect(px+bw,BASE-70,LOT-bw,70); ctx.clip(); ctx.beginPath();
+      for(let q=-80;q<LOT-bw+80;q+=10){ ctx.moveTo(px+bw+q,BASE-70); ctx.lineTo(px+bw+q+70,BASE); ctx.moveTo(px+bw+q+70,BASE-70); ctx.lineTo(px+bw+q,BASE); }
+      ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle=D.wall; ctx.fillRect(px,top,bw,h);                                          // the facade
+    ctx.fillStyle=mixC(D.wall,"#000000",0.16);
+    for(let y=top+13;y<BASE;y+=13) ctx.fillRect(px,y,bw,1);                                   // stone courses
+    ctx.fillStyle=mixC(D.wall,"#000000",0.1);
+    for(let y=top+13,r=0;y<BASE;y+=13,r++) for(let x=px+(r%2?20:0);x<px+bw;x+=40) ctx.fillRect(x,y,1,13);
+    ctx.fillStyle=D.trim; ctx.fillRect(px-4,top-9,bw+8,11);                                  // cornice
+    ctx.fillStyle=mixC(D.trim,"#000000",0.3); ctx.fillRect(px-4,top+2,bw+8,3);
+    ctx.fillStyle=D.trim; ctx.fillRect(px,BASE-116,bw,6);                                     // floor band
+    const cols=Math.max(2,Math.floor(bw/82));
+    for(let r=0;r<2;r++) for(let c2=0;c2<cols;c2++){                                        // upper floors
+      const wy=top+24+r*58; if(wy+36>BASE-122) continue;
+      win(px+bw*(c2+0.5)/cols-17,wy,34,hash32(i*131+r*7+c2*13)>0.58);
+    }
+    for(let c2=0;c2<cols;c2++){                                                              // the street floor
+      const cx=px+bw*(c2+0.5)/cols; if(nearDoor(cx+cam,62)) continue;
+      const h2=hash32(i*71+c2*5);
+      win(cx-19,BASE-94,38,h2>0.5);
+      if(h2>0.68){ const ax=cx-28, ay=BASE-110;                                              // an awning
+        ctx.save(); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(ax+56,ay); ctx.lineTo(ax+60,ay+13); ctx.lineTo(ax-4,ay+13); ctx.closePath(); ctx.clip();
+        for(let s2=0;s2<8;s2++){ ctx.fillStyle=s2%2?"#c4561f":"#3d3d48"; ctx.fillRect(ax-4+s2*8,ay,8,13); }
+        ctx.restore(); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(ax-4,ay,64,13); }
+    }
+    ctx.fillStyle=mixC(D.trim,"#000000",0.15); ctx.fillRect(px+bw-12,top+6,5,h-6);          // drainpipe
+    ctx.fillRect(px+bw-14,BASE-6,9,6);
+    if(hv<0.4&&!nearDoor(wx+bw/cols,40)){                                                    // a hanging square sign, BETWEEN the windows
+      const sx=px+bw/cols-17, sy=BASE-150;
+      ctx.fillStyle="#2a2a33"; ctx.fillRect(sx-2,sy-14,22,3); ctx.fillRect(sx+16,sy-14,2,8);
+      ctx.fillStyle="#c4561f"; ctx.fillRect(sx+5,sy-6,24,24); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(sx+5,sy-6,24,24);
+      ctx.fillStyle="#2a2a33"; ctx.fillRect(sx+12,sy+1,10,10);
     }
   }
   /* embers / dust drifting through the worse districts */
@@ -3933,64 +4001,147 @@ function draw(){
     }
     ctx.globalAlpha=1;
   }
+  /* 🚪 THE DOORWAYS — rectangular, set INTO the facade, one look per state (Sheet D) */
   const b0=Math.max(0,Math.floor(cam/TUNE.blockLen)-1);
+  const dowse=upg("dowsing");
   for(let k=b0;k<=b0+3;k++){
     for(const d of doorsForBlock(k)){
       if(d.vendor&&d.spent) continue;
-      const px=d.x-cam; if(px<-70||px>VW+70) continue;
-      const w=d.w,h=d.vendor?96:84;
-      if(d.vendor){
-        const gg=ctx.createRadialGradient(px,GROUND-h/2,4,px,GROUND-h/2,78);
-        gg.addColorStop(0,"rgba(255,209,102,.35)"); gg.addColorStop(1,"rgba(255,209,102,0)");
-        ctx.fillStyle=gg; ctx.fillRect(px-80,GROUND-h-60,160,h+70);
+      const px=d.x-cam; if(px<-80||px>VW+80) continue;
+      const w=d.w, h=d.vendor?96:84, top=BASE-h;
+      if(d.vendor){                              // 🕯️ THE DOOR — crooked, wooden, candlelit
+        const gg=ctx.createRadialGradient(px,BASE-h/2,4,px,BASE-h/2,90);
+        gg.addColorStop(0,"rgba(255,190,100,.42)"); gg.addColorStop(1,"rgba(255,190,100,0)");
+        ctx.fillStyle=gg; ctx.fillRect(px-95,top-70,190,h+80);
+        ctx.save(); ctx.translate(px,BASE); ctx.rotate(-0.035);
+        ctx.fillStyle="#5a3d24"; ctx.fillRect(-w/2-8,-h-9,w+16,9); ctx.fillRect(-w/2-7,-h,7,h); ctx.fillRect(w/2,-h,7,h);
+        ctx.fillStyle="#ffcf7a"; ctx.fillRect(-w/2,-h,w,h);                               // the light inside
+        ctx.fillStyle="#7a5232";                                                          // the door, ajar
+        ctx.beginPath(); ctx.moveTo(-w/2,-h); ctx.lineTo(-w/2+w*0.55,-h+6); ctx.lineTo(-w/2+w*0.55,-2); ctx.lineTo(-w/2,0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle="#4a3019"; for(let q=1;q<4;q++) ctx.fillRect(-w/2+q*w*0.137,-h+3,2,h-5);
+        ctx.fillRect(-w/2,-h*0.7,w*0.55,3); ctx.fillRect(-w/2,-h*0.3,w*0.55,3);
+        ctx.strokeStyle="#0b0d14"; ctx.lineWidth=2; ctx.strokeRect(-w/2-8,-h-9,w+16,h+9);
+        ctx.restore();
+        ctx.fillStyle="#2a2a33"; ctx.fillRect(px+w/2+6,top-6,24,3); ctx.fillRect(px+w/2+26,top-6,2,9);   // its hanging sign
+        ctx.fillStyle="#c4561f"; ctx.fillRect(px+w/2+14,top+3,22,22); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(px+w/2+14,top+3,22,22);
+        ctx.fillStyle="#2a2a33"; ctx.fillRect(px+w/2+20,top+9,10,10);
+        const cx=px+w/2+22;                                                               // a candle on a little crate
+        ctx.fillStyle="#6b4a2e"; ctx.fillRect(cx-10,BASE-16,20,16); ctx.strokeStyle="#0b0d14"; ctx.strokeRect(cx-10,BASE-16,20,16);
+        ctx.fillStyle="#f2e6cf"; ctx.fillRect(cx-3,BASE-28,6,12);
+        const fl=1+0.15*Math.sin(performance.now()/90);
+        ctx.fillStyle="#ffb347"; ctx.beginPath(); ctx.ellipse(cx,BASE-32,2.6*fl,4.6*fl,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#fff2c0"; ctx.beginPath(); ctx.ellipse(cx,BASE-31,1.2,2.2,0,0,Math.PI*2); ctx.fill();
+        continue;
       }
-      ctx.fillStyle=d.vendor?"#2a1f12":"#0c0e16";
-      ctx.beginPath(); ctx.moveTo(px-w/2,GROUND); ctx.lineTo(px-w/2,GROUND-h+16);
-      ctx.quadraticCurveTo(px,GROUND-h-12,px+w/2,GROUND-h+16);
-      ctx.lineTo(px+w/2,GROUND); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle=d.vendor?"#ffd166":(d.known?(d.locked?"#6b2f3d":"#3f7d55"):"#3a4160");
-      ctx.lineWidth=2; ctx.stroke(); ctx.textAlign="center";
-      if(d.vendor){ ctx.font="17px serif"; ctx.fillText("🕯️",px,GROUND-46); }
-    else if(arena.active){ ctx.fillStyle="#c08bff"; ctx.font="bold 8px Verdana";
-      ctx.fillText("COVER",px,GROUND-h-6); }
-      else if(d.known&&d.locked){ ctx.font="15px serif"; ctx.fillText("🔒",px,GROUND-34); }
-      else if(d.known){ ctx.fillStyle="#3f7d55"; ctx.fillRect(px-7,GROUND-6,14,3); }
+      const inArena=arena.active&&d.x>arena.lo&&d.x<arena.hi;
+      const frame=mixC(D.trim,"#ffffff",inArena?0.2:0.12);
+      ctx.fillStyle=frame;                                                                // lintel + jambs
+      ctx.fillRect(px-w/2-8,top-9,w+16,9); ctx.fillRect(px-w/2-6,top,6,h); ctx.fillRect(px+w/2,top,6,h);
+      if(inArena){ ctx.fillStyle=mixC(D.trim,"#ffffff",0.28); ctx.fillRect(px-w/2-11,top-12,w+22,5); }
+      ctx.fillStyle="#07080d"; ctx.fillRect(px-w/2,top,w,h);                             // the dark inside
+      const inside=P.hidden&&P.door===d, stash=dowse&&hasStash(d), locked=d.locked&&(d.known||dowse);
+      if(inside||d.looted||(stash&&!locked)){                                             // AJAR
+        ctx.fillStyle=mixC(D.wall,"#000000",0.3);
+        ctx.beginPath(); ctx.moveTo(px-w/2,top); ctx.lineTo(px-w/2+11,top+7); ctx.lineTo(px-w/2+11,BASE-5); ctx.lineTo(px-w/2,BASE); ctx.closePath(); ctx.fill();
+        if(stash&&!d.looted){                                                             // ✨ STASH — something's in there
+          const sg=ctx.createRadialGradient(px+4,BASE-14,2,px+4,BASE-14,34);
+          sg.addColorStop(0,"rgba(255,190,90,.75)"); sg.addColorStop(1,"rgba(255,190,90,0)");
+          ctx.fillStyle=sg; ctx.fillRect(px-w/2,top,w,h);
+          ctx.fillStyle="#c4561f"; ctx.fillRect(px-4,BASE-16,16,13); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.4; ctx.strokeRect(px-4,BASE-16,16,13);
+          ctx.fillStyle="#ffcf7a"; ctx.fillRect(px+1,BASE-12,6,5);
+        }
+        if(d.looted&&!inside){                                                            // ✖ searched — a chalk X
+          ctx.strokeStyle="rgba(200,200,214,.55)"; ctx.lineWidth=2; ctx.beginPath();
+          ctx.moveTo(px-4,BASE-24); ctx.lineTo(px+10,BASE-10); ctx.moveTo(px+10,BASE-24); ctx.lineTo(px-4,BASE-10); ctx.stroke();
+        }
+      } else {                                                                            // CLOSED
+        ctx.fillStyle=inArena?mixC(D.trim,"#000000",0.1):mixC(D.wall,"#000000",0.32);
+        ctx.fillRect(px-w/2+2,top+2,w-4,h-2);
+        ctx.fillStyle=mixC(D.wall,"#000000",0.5);
+        ctx.fillRect(px-w/2+7,top+8,w-14,h*0.36); ctx.fillRect(px-w/2+7,top+h*0.5,w-14,h*0.42);
+        if(inArena){                                                                      // the sturdy COVER door: ▢ emblem + hazard base
+          aSq(ctx,px,top+h*0.3,6,{gold:"#9aa0b5",clothD:"#2a2a33",ol:"#0b0d14"});
+          ctx.save(); ctx.beginPath(); ctx.rect(px-w/2+2,BASE-10,w-4,10); ctx.clip();
+          for(let s2=-2;s2<10;s2++){ ctx.fillStyle=s2%2?"#ff9d3c":"#1a1a20"; ctx.beginPath();
+            ctx.moveTo(px-w/2+s2*8,BASE); ctx.lineTo(px-w/2+s2*8+8,BASE); ctx.lineTo(px-w/2+s2*8+18,BASE-10); ctx.lineTo(px-w/2+s2*8+10,BASE-10); ctx.closePath(); ctx.fill(); }
+          ctx.restore();
+        }
+        ctx.fillStyle="#9aa0b5"; ctx.fillRect(px+w/2-10,top+h*0.55,4,4);                   // the knob
+        if(locked){                                                                       // 🔒 LOCKED — an orange square padlock on a hasp
+          ctx.fillStyle="#2a2a33"; ctx.fillRect(px-w/2+4,top+h*0.48,w-8,5);
+          ctx.strokeStyle="#c9cad6"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px,top+h*0.53,5.5,Math.PI,0); ctx.stroke();
+          ctx.fillStyle="#ff9d3c"; ctx.fillRect(px-8,top+h*0.53,16,14); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(px-8,top+h*0.53,16,14);
+          ctx.fillStyle="#2a1a10"; ctx.fillRect(px-1.5,top+h*0.53+4,3,6);
+          if(stash){ ctx.fillStyle="rgba(255,190,90,.55)"; ctx.fillRect(px-w/2+3,BASE-3,w-6,3); }   // light leaking under it
+        }
+      }
+      ctx.strokeStyle="#0b0d14"; ctx.lineWidth=2; ctx.strokeRect(px-w/2-6,top,w+12,h);
+      if(arena.active&&inArena){ ctx.fillStyle="#ff9d3c"; ctx.font="bold 8px Verdana"; ctx.textAlign="center"; ctx.fillText("COVER",px,top-14); }
     }
   }
-  ctx.fillStyle=D.ground; ctx.fillRect(-8,GROUND,VW+16,VH-GROUND+8);
-  ctx.strokeStyle=D.trim; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(-8,GROUND+0.5); ctx.lineTo(VW+8,GROUND+0.5); ctx.stroke();
-  ctx.fillStyle=D.dark;
-  const s0=Math.floor(cam/70)-1;
-  for(let i=s0;i<s0+Math.ceil(VW/70)+3;i++){ ctx.fillRect(i*70-cam,GROUND+16,64,3); }
-  /* v0.21 — "BLOCK 1" was centered on its line, and block 1's line sits at the
-     very left edge, so half the word fell off the screen (and under the iPhone's
-     curve). Every label now hangs to the RIGHT of its line, the same way for all
-     blocks, and never closer than 52px to the left edge. */
+  /* 🛣️ THE RAISED SIDEWALK — everyone stands ON it; the back lanes stand further back on it */
+  ctx.fillStyle=mixC(D.trim,"#8f95aa",0.22); ctx.fillRect(-8,BASE,VW+16,SW+7);              // the walking surface
+  ctx.fillStyle=mixC(D.trim,"#000000",0.2);
+  { const j0=Math.floor(cam/70)-1; for(let i=j0;i<j0+Math.ceil(VW/70)+3;i++){ const x=i*70-cam; ctx.fillRect(x,BASE,2,SW+7); } }
+  ctx.fillStyle=mixC(D.trim,"#ffffff",0.25); ctx.fillRect(-8,GROUND+7,VW+16,2);               // the curb's lip
+  ctx.fillStyle=mixC(D.trim,"#000000",0.3);  ctx.fillRect(-8,GROUND+9,VW+16,8);               // the curb face
+  ctx.fillStyle=D.ground; ctx.fillRect(-8,GROUND+17,VW+16,VH-GROUND);                         // the road
+  ctx.fillStyle=mixC(D.ground,"#ffffff",0.1);
+  { const s0=Math.floor(cam/90)-1, ly=GROUND+17+Math.min(34,(VH-GROUND-17)*0.42);
+    for(let i=s0;i<s0+Math.ceil(VW/90)+3;i++) ctx.fillRect(i*90-cam,ly,46,3); }
+  /* sidewalk PROPS — behind everyone, never in front of a door */
+  { const PR=230, p0=Math.floor(cam/PR)-1;
+    for(let i=p0;i<p0+Math.ceil(VW/PR)+3;i++){
+      const hv=hash32(i*211+5); if(hv<0.42) continue;
+      const wx=i*PR+hash32(i*7+3)*90; if(nearDoor(wx,58)) continue;
+      const px=wx-cam, y=BASE+4, kind=Math.floor(hash32(i*19+2)*4);
+      ctx.save(); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5;
+      if(kind===0){                                                 // a streetlight + its pool of light
+        const lg=ctx.createRadialGradient(px+16,y,4,px+16,y,70); lg.addColorStop(0,lit(0.22)); lg.addColorStop(1,lit(0));
+        ctx.fillStyle=lg; ctx.fillRect(px-60,y-100,150,110);
+        ctx.fillStyle="#2a2a33"; ctx.fillRect(px-2,y-130,5,130); ctx.fillRect(px-2,y-130,22,4); ctx.fillRect(px-6,y-6,13,6);
+        ctx.fillStyle="#3a3a44"; ctx.fillRect(px+12,y-128,14,6);
+        ctx.fillStyle=lit(1); ctx.fillRect(px+13,y-122,12,10); ctx.strokeRect(px+13,y-122,12,10);
+      } else if(kind===1){                                          // a trash bin
+        ctx.fillStyle="#3d3d48"; ctx.fillRect(px-9,y-24,18,24); ctx.strokeRect(px-9,y-24,18,24);
+        ctx.fillStyle="#5d5d6a"; ctx.fillRect(px-11,y-28,22,5); ctx.strokeRect(px-11,y-28,22,5);
+        ctx.fillStyle="#2a2a33"; for(let q=0;q<3;q++) ctx.fillRect(px-6+q*5,y-20,2,16);
+      } else if(kind===2){                                          // a hydrant
+        ctx.fillStyle="#a8402a"; ctx.fillRect(px-6,y-20,12,20); ctx.strokeRect(px-6,y-20,12,20);
+        ctx.fillRect(px-9,y-14,18,5); ctx.strokeRect(px-9,y-14,18,5);
+        ctx.fillStyle="#c4561f"; ctx.fillRect(px-7,y-24,14,5); ctx.strokeRect(px-7,y-24,14,5);
+      } else {                                                      // stacked crates
+        for(const [cx,cy,cs] of [[-14,0,20],[6,0,18],[-6,-18,18]]){
+          ctx.fillStyle="#6b4a2e"; ctx.fillRect(px+cx,y+cy-cs,cs,cs); ctx.strokeRect(px+cx,y+cy-cs,cs,cs);
+          ctx.strokeStyle="#4a3019"; ctx.strokeRect(px+cx+4,y+cy-cs+4,cs-8,cs-8); ctx.strokeStyle="#0b0d14"; }
+      }
+      ctx.restore();
+    } }
+  /* v0.21 — every block label hangs to the RIGHT of its line, never closer than 52px to the
+     left edge (the iPhone curve) */
   ctx.font="bold 11px Verdana"; ctx.textAlign="left";
   for(let k=b0;k<=b0+3;k++){
     const px=k*TUNE.blockLen-cam; if(px<-40||px>VW+40) continue;
-    ctx.fillStyle="#2f3550"; ctx.fillRect(px-1,GROUND,2,VH-GROUND);
-    ctx.fillStyle="#4a5176"; ctx.fillText("BLOCK "+(k+1),Math.max(px+8,52),GROUND+40);
+    ctx.fillStyle="#2f3550"; ctx.fillRect(px-1,GROUND+9,2,VH-GROUND);
+    ctx.fillStyle="#4a5176"; ctx.fillText("BLOCK "+(k+1),Math.max(px+8,52),GROUND+44);
   }
   ctx.textAlign="center";
-
-  /* 🔒 THE CAGE — two walls of the same stuff you throw */
+  /* 🔒 THE CAGE — v0.57: the Square Faction's ORANGE barrier (Sheet D), not purple (purple is the
+     wizard's): a column of glowing square cells, seen edge-on, under a lamp-capped post */
   if(arena.active){
     const t=performance.now()/260;
     for(const wx of [arena.lo,arena.hi]){
       const px=wx-cam; if(px<-60||px>VW+60) continue;
-      const g2=ctx.createLinearGradient(px-14,0,px+14,0);
-      g2.addColorStop(0,"rgba(192,139,255,0)");
-      g2.addColorStop(0.5,"rgba(192,139,255,"+(0.30+0.12*Math.sin(t)) +")");
-      g2.addColorStop(1,"rgba(192,139,255,0)");
-      ctx.fillStyle=g2; ctx.fillRect(px-14,-8,28,GROUND+8);
-      ctx.strokeStyle="rgba(214,180,255,.75)"; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,GROUND); ctx.stroke();
-      for(let i=0;i<7;i++){
-        const yy=((t*40+i*52)%(GROUND+40))-20;
-        ctx.fillStyle="rgba(230,210,255,.5)"; ctx.fillRect(px-3,yy,6,10);
-      }
+      const topW=BASE-200;
+      const g2=ctx.createLinearGradient(px-18,0,px+18,0);
+      g2.addColorStop(0,"rgba(255,157,60,0)"); g2.addColorStop(0.5,"rgba(255,157,60,"+(0.26+0.1*Math.sin(t))+")"); g2.addColorStop(1,"rgba(255,157,60,0)");
+      ctx.fillStyle=g2; ctx.fillRect(px-18,topW,36,GROUND+9-topW);
+      for(let y=GROUND+4,n=0;y>topW+8;y-=26,n++){
+        ctx.strokeStyle="rgba(255,196,110,"+(0.55+0.3*Math.sin(t*1.3+n))+")"; ctx.lineWidth=2.4; ctx.strokeRect(px-9,y-22,18,18);
+        ctx.fillStyle="rgba(255,157,60,.12)"; ctx.fillRect(px-9,y-22,18,18); }
+      ctx.fillStyle="#3a3a44"; ctx.fillRect(px-11,topW-14,22,14); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(px-11,topW-14,22,14);
+      ctx.fillStyle=lit(1); ctx.fillRect(px-6,topW-24,12,10); ctx.strokeRect(px-6,topW-24,12,10);
+      for(let i=0;i<6;i++){ const yy=topW+((t*40+i*52)%(GROUND-topW)); ctx.fillStyle="rgba(255,220,170,.5)"; ctx.fillRect(px-2,yy,4,9); }
     }
   }
 
@@ -4013,6 +4164,7 @@ function draw(){
     // lanes are functional now, so they get a touch more separation — but
     // feet still stay near the ground. 9px was hovering; 5px reads as depth.
     const d=e.def, by=Math.sin(e.bob)*2 - e.lane*5;
+    const dh=(e.isBoss&&BOSS_ART[d.id])?d.h*1.25:d.h;               // v0.57: overlays ride the BIGGER boss art
     // aim telegraph
     if(e.aim>0){
       ctx.globalAlpha=0.35+0.3*Math.sin(e.aim*40);
@@ -4020,7 +4172,7 @@ function draw(){
       ctx.beginPath(); ctx.moveTo(px+e.facing*16,GROUND-34);
       ctx.lineTo(px+e.facing*520,GROUND-34); ctx.stroke();
       ctx.setLineDash([]); ctx.globalAlpha=1;
-      drawAimMarks(px,GROUND-d.h-20+by,e.aim);              // 🎨 v0.30: the sheet's "!!" = aiming at you
+      drawAimMarks(px,GROUND-dh-20+by,e.aim);              // 🎨 v0.30: the sheet's "!!" = aiming at you
     }
     /* 🎨 v0.30 — the eight street units wear Sheet B; bosses keep the old box
        (their art is Sheet E, Pass 2) */
@@ -4052,21 +4204,21 @@ function draw(){
         ctx.fillStyle="#cfd6df";
         ctx.fillRect(px+e.facing*(d.w/2+2)-(e.facing>0?0:7),GROUND-d.h+6+by,7,d.h-10);
       }
-      if(e.shieldHp<(e.shieldMax||1)) bar(GROUND-d.h-16+by,e.shieldHp/(e.shieldMax||1),"#9fd0ff");
+      if(e.shieldHp<(e.shieldMax||1)) bar(GROUND-dh-16+by,e.shieldHp/(e.shieldMax||1),"#9fd0ff");
     }
     const hpMax=e.hpMax||d.hp;
-    if(e.hp<hpMax) bar(GROUND-d.h-9+by,e.hp/hpMax,"#ff6b8b");
+    if(e.hp<hpMax) bar(GROUND-dh-9+by,e.hp/hpMax,"#ff6b8b");
     ctx.font="bold 9px Verdana"; ctx.fillStyle="#ffd166";
-    ctx.fillText("🪙"+coinOf(d),px,GROUND-d.h-(d.shield?26:17)+by);
+    ctx.fillText("🪙"+coinOf(d),px,GROUND-dh-(d.shield?26:17)+by);
     if(d.stagger===0){ ctx.fillStyle="#8d8f9e"; ctx.font="bold 8px Verdana";
-      ctx.fillText("UNFLINCHING",px,GROUND-d.h-28+by); }
+      ctx.fillText("UNFLINCHING",px,GROUND-dh-28+by); }
     // 🗡️ the flank window, made visible — informed choice, not a secret
     if(d.shield&&e.shieldHp>0&&e.facing!==((P.x>e.x)?1:-1)){
       ctx.fillStyle="#5ec27a"; ctx.font="bold 9px Verdana";
-      ctx.fillText("▸ BACK EXPOSED",px,GROUND-d.h-38+by);
+      ctx.fillText("▸ BACK EXPOSED",px,GROUND-dh-38+by);
     }
     if(P.hidden&&Math.abs(e.x-P.x)>150){
-      ctx.font="12px serif"; ctx.fillStyle="#fff"; ctx.fillText("❓",px,GROUND-d.h-50+by); }
+      ctx.font="12px serif"; ctx.fillStyle="#fff"; ctx.fillText("❓",px,GROUND-dh-50+by); }
     ctx.globalAlpha=1;
   }
 
@@ -4257,44 +4409,52 @@ function draw(){
   /* 💀 BOSS BAR — top of screen, with the name and the rank */
   if(arena.active&&arena.boss&&arena.boss.hp>0){
     const b=arena.boss, frac=b.hp/(b.hpMax||1);
-    const W=Math.min(VW-60,560), X=(VW-W)/2, Y=MOBILE?(HUDH||40)+12:14;   // v0.27: below the MEASURED phone HUD
-    ctx.fillStyle="rgba(11,13,20,.82)"; ctx.fillRect(X-8,Y-12,W+16,30);
+    const W=Math.min(VW-60,MOBILE?620:560), X=(VW-W)/2, Y=MOBILE?(HUDH||40)+12:14;   // v0.27: below the MEASURED phone HUD
+    ctx.fillStyle="rgba(11,13,20,.82)"; ctx.fillRect(X-8,Y-12,W+16,MOBILE?38:30);
     ctx.fillStyle="#3a3f55"; ctx.fillRect(X,Y,W,9);
     ctx.fillStyle=frac>0.5?"#ff6b8b":"#ff3d63"; ctx.fillRect(X,Y,W*Math.max(0,frac),9);
     if(b.shieldHp>0){
       ctx.fillStyle="#9fd0ff";
       ctx.fillRect(X,Y-5,W*Math.max(0,b.shieldHp/(b.shieldMax||1)),4);
     }
-    ctx.fillStyle="#fff"; ctx.font="bold 12px Verdana"; ctx.textAlign="center";
-    ctx.fillText(b.def.face+"  "+b.def.name+((b.phase||1)>1?"  ·  PHASE "+b.phase:""),VW/2,Y+21);
     /* 🧟 v0.25 — the bar SAYS what to do. "You cannot make a decision you cannot see." */
-    const open=bossVuln(b), st=bossStatus(b);
-    ctx.font="bold 11px Verdana";
-    ctx.fillStyle="rgba(11,13,20,.82)"; ctx.fillRect(X-8,Y+18+8,W+16,18);
-    ctx.fillStyle=open?"#5ec27a":(b.mode==="wind"?"#ff6b8b":"#9fd0ff");
-    ctx.fillText(st,VW/2,Y+39);
+    const open=bossVuln(b), st=bossStatus(b), stCol=open?"#5ec27a":(b.mode==="wind"?"#ff6b8b":"#9fd0ff");
+    const nm=b.def.face+"  "+b.def.name+((b.phase||1)>1?"  ·  PHASE "+b.phase:"");
+    if(MOBILE){                                  // 📱 v0.57: ONE line on the phone — the bigger boss's head stays clear
+      ctx.font="bold 11px Verdana"; const sep="   ·   ";
+      const wN=ctx.measureText(nm+sep).width, wS=ctx.measureText(st).width, x0=VW/2-(wN+wS)/2;
+      ctx.textAlign="left"; ctx.fillStyle="#fff"; ctx.fillText(nm+sep,x0,Y+21);
+      ctx.fillStyle=stCol; ctx.fillText(st,x0+wN,Y+21); ctx.textAlign="center";
+    } else {
+      ctx.fillStyle="#fff"; ctx.font="bold 12px Verdana"; ctx.textAlign="center";
+      ctx.fillText(nm,VW/2,Y+21);
+      ctx.font="bold 11px Verdana";
+      ctx.fillStyle="rgba(11,13,20,.82)"; ctx.fillRect(X-8,Y+18+8,W+16,18);
+      ctx.fillStyle=stCol; ctx.fillText(st,VW/2,Y+39);
+    }
     /* …and the boss WEARS it: a shield bubble when guarded, stars when stunned,
        a red flash while he winds up the charge */
     const bx=b.x-cam, by=GROUND-b.def.h*0.5;
+    const bh=b.def.h*(BOSS_ART[b.def.id]?1.25:1);                   // v0.57: the bigger boss art
     ctx.save();
     if(!open&&b.def.trait!=="enrage"){
       ctx.globalAlpha=0.35+0.15*Math.sin(performance.now()/180);
       ctx.strokeStyle="#9fd0ff"; ctx.lineWidth=3;
       if(!BOSS_ART[b.def.id]){                                     // v0.54: a boss with art WEARS his guard (the Sergeant's ward)
         ctx.beginPath(); ctx.ellipse(bx,by,b.def.w*0.85,b.def.h*0.7,0,0,Math.PI*2); ctx.stroke(); }
-      if(b.def.trait==="advance"){                               // armor cracks so far
+      if(b.def.trait==="advance"&&!MOBILE){                      // armor cracks so far (📱 v0.57: the phone's one-line bar already says "ARMOR 2/3")
         ctx.globalAlpha=1; ctx.fillStyle="#c08bff"; ctx.font="bold 13px Verdana";
-        ctx.fillText("◆".repeat(b.cracks||0)+"◇".repeat(Math.max(0,TUNE.crackNeed-(b.cracks||0))),bx,GROUND-b.def.h-12);
+        ctx.fillText("◆".repeat(b.cracks||0)+"◇".repeat(Math.max(0,TUNE.crackNeed-(b.cracks||0))),bx,GROUND-bh-32);   // v0.57: above his coin tag, not on it
       }
     }
     if(b.mode==="wind"){
       ctx.globalAlpha=0.5+0.5*Math.sin(performance.now()/60);
-      ctx.fillStyle="#ff6b8b"; ctx.font="bold 22px Verdana"; ctx.fillText("‼",bx,GROUND-b.def.h-14);
+      ctx.fillStyle="#ff6b8b"; ctx.font="bold 22px Verdana"; ctx.fillText("‼",bx,GROUND-bh-14);
     }
     if(b.mode==="stun"||((b.vulnT||0)>0)){
       ctx.globalAlpha=1; ctx.font="16px Verdana";
       const t=performance.now()/240;
-      for(let i=0;i<3;i++) ctx.fillText("✦",bx+Math.cos(t+i*2.1)*22,GROUND-b.def.h-10+Math.sin(t+i*2.1)*6);
+      for(let i=0;i<3;i++) ctx.fillText("✦",bx+Math.cos(t+i*2.1)*22,GROUND-bh-10+Math.sin(t+i*2.1)*6);
     }
     ctx.restore();
   }
