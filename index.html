@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.68 — Icons F3</title>
+<title>HexCap v0.69 — All Ours</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -310,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.68 — ICONS F3</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.69 — ALL OURS</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -433,7 +433,7 @@
   </div>
 
   <div id="rotate">
-    <div class="big">📱↻</div>
+    <div class="big">📱</div>
     <div class="t">TURN YOUR PHONE</div>
     <div class="s">HexCap wants the long way round</div>
   </div>
@@ -1289,7 +1289,9 @@ const ICONS={
       for(let i=0;i<=40;i++){ const t=i/40*Math.PI*2, d=1+Math.sin(t)*Math.sin(t), x=s*0.5+s*0.26*Math.cos(t)/d, y=s*0.5+s*0.26*Math.sin(t)*Math.cos(t)/d; i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); } },
 };
 const ICON_KEYS=[["❤️","heart"],["❤","heart"],["🖤","heartE"],["🧪","potion"],["🩹","mend"],["🔮","sigil"],["⏳","wind"],["✦","hex"],["🔥","ember"],
-  ["❄️","frost"],["❄","frost"],["💀","doom"],["🔒","lock"],["◆","tier"],["🚪","door"],["⚠️","warn"],["⚠","warn"],["✨","glow"],["😭","cry"],["💫","stun"],["💨","charge"],["❓","search"],["⛏","deep"],["♾️","inf"],["♾","inf"],["🏆","crown"],["🛡️","guard"],["🛡","guard"],["🎯","aimOpen"]];
+  ["❄️","frost"],["❄","frost"],["💀","doom"],["🔒","lock"],["◆","tier"],["🚪","door"],["⚠️","warn"],["⚠","warn"],["✨","glow"],["😭","cry"],["💫","stun"],["💨","charge"],["❓","search"],["⛏","deep"],["♾️","inf"],["♾","inf"],["🏆","crown"],["🛡️","guard"],["🛡","guard"],["🎯","aimOpen"],
+  ["⛶","full"],["🔊","sound"],["🔇","mute"],["⏸️","pause"],["⏸","pause"],["💾","save"],["🕹️","slide"],["🕹","slide"],["🔘","buttons"],["📱","rotate"],
+  ["◀","arrowL"],["▶","arrowR"],["▸","arrowR"],["▼","arrowD"],["↑","arrowU"],["↓","arrowD"],["⬡","logo"]];   // v0.69: ALL ours
 const ICON_RE=new RegExp("("+ICON_KEYS.map(k=>k[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
 const ICON_OF=Object.fromEntries(ICON_KEYS);
 const ICON_CV={};
@@ -1317,7 +1319,7 @@ function drawRich(txt,x,y,align){
 /* the DOM: one CSS class per icon, and a watcher that swaps emoji keys for our icons */
 function iconStyles(){
   if(typeof document==="undefined"||document.getElementById("icoCSS")) return;
-  let css=".ic{display:inline-block;width:1.22em;height:1.22em;vertical-align:-0.24em;background:center/contain no-repeat}"+"#sHP .ic{width:1.6em;height:1.6em;vertical-align:-0.42em;margin:0 -1px}"+".st [class*=ic-sig_]{width:1.7em;height:1.7em;vertical-align:-0.5em;margin-right:3px}";   // v0.67: sigil icons a size up   // the hearts are the one you read mid-fight
+  let css=".ic{display:inline-block;width:1.22em;height:1.22em;vertical-align:-0.24em;background:center/contain no-repeat}"+"#sHP .ic{width:1.6em;height:1.6em;vertical-align:-0.42em;margin:0 -1px}"+".st [class*=ic-sig_]{width:1.7em;height:1.7em;vertical-align:-0.5em;margin-right:3px}"+"#slideHint .ic{opacity:.45;filter:grayscale(1)}";   // v0.69: the slide hint stays a faint watermark   // v0.67: sigil icons a size up   // the hearts are the one you read mid-fight
   for(const n in ICONS){ const oc=iconCanvas(n); if(oc) css+=".ic-"+n+"{background-image:url("+oc.toDataURL("image/png")+")}"; }
   const st=document.createElement("style"); st.id="icoCSS"; st.textContent=css; document.head.appendChild(st);
 }
@@ -1446,6 +1448,37 @@ Object.assign(ICONS,{
   crown(c,s){ c.beginPath(); c.moveTo(s*0.14,s*0.78); c.lineTo(s*0.1,s*0.34); c.lineTo(s*0.32,s*0.52); c.lineTo(s*0.5,s*0.24); c.lineTo(s*0.68,s*0.52); c.lineTo(s*0.9,s*0.34); c.lineTo(s*0.86,s*0.78); c.closePath(); icoFS(c,"#f5b83a",s*0.05);
     c.fillStyle="#c98a1e"; c.fillRect(s*0.15,s*0.68,s*0.7,s*0.08);
     for(const [x,y,r] of [[0.1,0.3,0.06],[0.5,0.2,0.07],[0.9,0.3,0.06],[0.32,0.62,0.05],[0.5,0.62,0.06],[0.68,0.62,0.05]]){ icoHex(c,s*x,s*y,s*r,Math.PI/6); icoFS(c,"#9a46cf",s*0.03); } },
+});
+/* 🎨 v0.69 — ALL OURS (Talon: "I want it all to look the same on every device"). The last UI symbols the
+   device used to draw (fullscreen, sound, pause, save, control mode, rotate, the arrows, the title hex)
+   are drawn here too: GOLD glyphs with our dark outline, so they read on dark AND light buttons. */
+function icoGlyph(c,s,w,path,col){ c.lineCap="round"; c.lineJoin="round"; path(); c.strokeStyle=ICO_OL; c.lineWidth=s*(w+0.07); c.stroke(); path(); c.strokeStyle=col||"#f5b83a"; c.lineWidth=s*w; c.stroke(); }
+function icoTri(c,s,pts,col){ c.beginPath(); pts.forEach(([x,y],i)=>i?c.lineTo(s*x,s*y):c.moveTo(s*x,s*y)); c.closePath(); icoFS(c,col||"#f5b83a",s*0.06); }
+function icoSpeaker(c,s){ c.beginPath(); c.moveTo(s*0.12,s*0.38); c.lineTo(s*0.28,s*0.38); c.lineTo(s*0.48,s*0.2); c.lineTo(s*0.48,s*0.8); c.lineTo(s*0.28,s*0.62); c.lineTo(s*0.12,s*0.62); c.closePath(); icoFS(c,"#f5b83a",s*0.06); }
+Object.assign(ICONS,{
+  full(c,s){ icoGlyph(c,s,0.08,()=>{ c.beginPath();
+      for(const [x,y,dx,dy] of [[0.16,0.16,1,1],[0.84,0.16,-1,1],[0.16,0.84,1,-1],[0.84,0.84,-1,-1]]){ c.moveTo(s*x,s*(y+dy*0.22)); c.lineTo(s*x,s*y); c.lineTo(s*(x+dx*0.22),s*y); } }); },
+  sound(c,s){ icoSpeaker(c,s); icoGlyph(c,s,0.06,()=>{ c.beginPath(); c.arc(s*0.5,s*0.5,s*0.17,-0.8,0.8); c.moveTo(s*0.5+Math.cos(-0.8)*s*0.32,s*0.5+Math.sin(-0.8)*s*0.32); c.arc(s*0.5,s*0.5,s*0.32,-0.8,0.8); }); },
+  mute(c,s){ icoSpeaker(c,s); icoGlyph(c,s,0.07,()=>{ c.beginPath(); c.moveTo(s*0.62,s*0.36); c.lineTo(s*0.88,s*0.64); c.moveTo(s*0.88,s*0.36); c.lineTo(s*0.62,s*0.64); },"#ff9d3c"); },
+  pause(c,s){ for(const x of [0.24,0.58]){ c.beginPath(); c.rect(s*x,s*0.18,s*0.18,s*0.64); icoFS(c,"#f5b83a",s*0.06); } },
+  save(c,s){ c.beginPath(); c.moveTo(s*0.14,s*0.14); c.lineTo(s*0.72,s*0.14); c.lineTo(s*0.86,s*0.28); c.lineTo(s*0.86,s*0.86); c.lineTo(s*0.14,s*0.86); c.closePath(); icoFS(c,"#f5b83a",s*0.06);
+    c.fillStyle="#3c1466"; c.fillRect(s*0.28,s*0.14,s*0.36,s*0.22); c.fillStyle="#f5b83a"; c.fillRect(s*0.52,s*0.17,s*0.08,s*0.15);
+    c.fillStyle="#efe3ff"; c.fillRect(s*0.26,s*0.52,s*0.48,s*0.28); icoHex(c,s*0.5,s*0.66,s*0.08,Math.PI/6); c.fillStyle="#8a3fd0"; c.fill(); },
+  slide(c,s){ c.beginPath(); c.ellipse(s*0.5,s*0.78,s*0.34,s*0.12,0,0,7); icoFS(c,"#3d3d48",s*0.05);
+    icoGlyph(c,s,0.09,()=>{ c.beginPath(); c.moveTo(s*0.5,s*0.76); c.lineTo(s*0.62,s*0.42); },"#a6a8b4");
+    icoHex(c,s*0.64,s*0.32,s*0.17,Math.PI/6); icoFS(c,"#8a3fd0",s*0.05); c.fillStyle="#d7a6ff"; c.fillRect(s*0.57,s*0.24,s*0.06,s*0.05); },
+  buttons(c,s){ c.beginPath(); c.arc(s*0.5,s*0.5,s*0.36,0,7); icoFS(c,"#f5b83a",s*0.06); c.beginPath(); c.arc(s*0.5,s*0.5,s*0.22,0,7); icoFS(c,"#8a3fd0",s*0.045);
+    c.fillStyle="#d7a6ff"; c.fillRect(s*0.4,s*0.4,s*0.07,s*0.06); },
+  rotate(c,s){ c.save(); c.translate(s*0.45,s*0.56); c.rotate(-0.5); c.beginPath(); c.rect(-s*0.16,-s*0.28,s*0.32,s*0.56); icoFS(c,"#3d3d48",s*0.05);
+    c.fillStyle="#8a3fd0"; c.fillRect(-s*0.11,-s*0.22,s*0.22,s*0.4); c.restore();
+    icoGlyph(c,s,0.06,()=>{ c.beginPath(); c.arc(s*0.5,s*0.5,s*0.4,-2.6,-0.9); });
+    icoTri(c,s,[[0.84,0.2],[0.86,0.42],[0.66,0.34]]); },
+  arrowL(c,s){ icoTri(c,s,[[0.2,0.5],[0.76,0.16],[0.76,0.84]]); },
+  arrowR(c,s){ icoTri(c,s,[[0.8,0.5],[0.24,0.16],[0.24,0.84]]); },
+  arrowU(c,s){ icoTri(c,s,[[0.5,0.18],[0.84,0.74],[0.16,0.74]]); },
+  arrowD(c,s){ icoTri(c,s,[[0.5,0.82],[0.84,0.26],[0.16,0.26]]); },
+  logo(c,s){ icoHex(c,s*0.5,s*0.5,s*0.42,Math.PI/6); icoFS(c,"#f5b83a",s*0.05); icoHex(c,s*0.5,s*0.5,s*0.31,Math.PI/6); c.fillStyle="#8a3fd0"; c.fill();
+    icoHex(c,s*0.5,s*0.5,s*0.1,Math.PI/6); c.fillStyle="#f5b83a"; c.fill(); },
 });
 /* 🖼️ v0.65 PORTRAITS (Talon: "I want it to be ours" — no emoji faces on announcements). Every unit
    and boss is already drawn in code, so a portrait is just his own painter, framed on the head and
@@ -4666,7 +4699,7 @@ function draw(){
     // 🗡️ the flank window, made visible — informed choice, not a secret
     if(d.shield&&e.shieldHp>0&&e.facing!==((P.x>e.x)?1:-1)){
       ctx.fillStyle="#5ec27a"; ctx.font="bold 9px Verdana";
-      ctx.fillText("▸ BACK EXPOSED",px,GROUND-dh-38+by);
+      drawRich("▸ BACK EXPOSED",px,GROUND-dh-38+by);
     }
     if(P.hidden&&Math.abs(e.x-P.x)>150){
       drawIcon("search",px-9,GROUND-dh-66+by,18); }
