@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.59 — The Wall</title>
+<title>HexCap v0.60 — The Arena</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.59 — THE WALL</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.60 — THE ARENA</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1080,7 +1080,7 @@ let doors=new Map();
    block 19 and another on block 20. (Talon, 2026-11-11.) */
 function isVendorBlock(b){ return (b+1)%vendEvery()===0; }
 function blocksToVendor(b){ const V=vendEvery(); return (V-((b+1)%V))%V; }
-function vendX(){ return TUNE.blockLen-TUNE.arenaWide/5; }       // 🚪 v0.59: THE DOOR's one spot, every door block
+function vendX(){ return TUNE.blockLen-70; }       // 🚪 v0.60 (Talon): THE DOOR's one spot = the VERY END of every door block, right before the line
 function doorsForBlockRaw(b){
   if(doors.has(b)) return doors.get(b);
   const list=[],len=TUNE.blockLen,start=b*len;
@@ -1094,8 +1094,8 @@ function doorsForBlockRaw(b){
   let from=start, span=len;
   if(isBossBlock(b)){
     const W=TUNE.arenaWide, lo=start+len-W, lockI=Math.floor(hash32(b*719+3)*3)%3;   // v0.21: the locked one is random
-    for(let i=0;i<3;i++)                        // three COVER doors: ⅕ · ⅖ · ⅗ of the cage
-      list.push({x:lo+W*(i+1)/5, locked:i===lockI, known:false, looted:false, spent:false, w:46,
+    for(let i=0;i<3;i++)                        // v0.60: three COVER doors CENTERED in the cage: ¼ · ½ · ¾ (THE DOOR stands past the last one, at the wall)
+      list.push({x:lo+W*(i+1)/4, locked:i===lockI, known:false, looted:false, spent:false, w:46,
                  vendor:false, roll:hash32(b*313+i*29+13)});
     span=len-W-120;                             // the street before the cage plays like any block
   }
@@ -4056,8 +4056,8 @@ function draw(){
           ctx.globalAlpha=1; }
         ctx.strokeStyle="#0b0d14"; ctx.lineWidth=2; ctx.strokeRect(-w/2-8,-h-9,w+16,h+9);
         ctx.restore();
-        hangSign(px+w/2+38,top-16,"wood");               // its hanging sign
-        const cx=px+w/2+22;                                                               // a candle on a little crate
+        hangSign(px-w/2-38,top-16,"wood");               // its hanging sign (v0.60: on its LEFT, so nothing crowds the wall)
+        const cx=px-w/2-22;                                                               // a candle on a little crate (left side too)
         ctx.fillStyle="#6b4a2e"; ctx.fillRect(cx-10,BASE-16,20,16); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(cx-10,BASE-16,20,16);
         ctx.fillStyle="#f2e6cf"; ctx.fillRect(cx-3,BASE-28,6,12);
         const fl=1+0.15*Math.sin(performance.now()/90);
@@ -4537,7 +4537,7 @@ function draw(){
          Nimble can't answer, and the reason it's worth 40. */
       const dow=upg("dowsing"), dows=dow&&hasStash(d);
       const seenLocked=(d.known||dow)&&d.locked;
-      if(d.vendor){txt=arena.active?"THE DOOR — shut tight till it's over":"▼ THE DOOR — he's in there";col=arena.active?"#ff9f68":"#ffd166";}
+      if(d.vendor){txt=arena.active?"THE DOOR — shut till it's over":"▼ THE DOOR — he's in there";col=arena.active?"#ff9f68":"#ffd166";}
       else if(seenLocked){txt="🔒 locked — ▼ to pick it ("+pickSecs().toFixed(1)+"s)"
              +(dows?"  ✨ worth it":"");col=dows?"#ffd166":"#ff9f68";}
       else if(d.looted){txt="▼ already searched";col="#6f6b85";}
@@ -4545,7 +4545,8 @@ function draw(){
                    :"▼ a doorway — try it?";
             col=dows?"#ffd166":(dow?"#6f6b85":"#cfcbe4");}
       ctx.fillStyle=col; ctx.font="bold 12px Verdana"; ctx.textAlign="center";
-      ctx.fillText(txt,ppx,GROUND-104);
+      { const hw=ctx.measureText(txt).width/2+10;                // v0.60: never off the screen edge (THE DOOR sits by the wall now)
+        ctx.fillText(txt,Math.max(hw,Math.min(VW-hw,ppx)),GROUND-104); }
     }
   }
   ctx.restore();
