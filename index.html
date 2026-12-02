@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.58 — Doors</title>
+<title>HexCap v0.59 — The Wall</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -307,7 +307,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.58 — DOORS</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.59 — THE WALL</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1080,24 +1080,24 @@ let doors=new Map();
    block 19 and another on block 20. (Talon, 2026-11-11.) */
 function isVendorBlock(b){ return (b+1)%vendEvery()===0; }
 function blocksToVendor(b){ const V=vendEvery(); return (V-((b+1)%V))%V; }
+function vendX(){ return TUNE.blockLen-TUNE.arenaWide/5; }       // 🚪 v0.59: THE DOOR's one spot, every door block
 function doorsForBlockRaw(b){
   if(doors.has(b)) return doors.get(b);
   const list=[],len=TUNE.blockLen,start=b*len;
-  /* A BOSS BLOCK IS BUILT, NOT ROLLED: THE DOOR at the mouth so you can always
-     prepare, then exactly three doorways in the arena, the middle one locked.
-     The arena is made out of the mechanics we already have — not an exception. */
-  /* 🚪 v0.58 (Talon): THE DOOR is the LAST thing in a boss block, like every other door-block —
-     "it always throws me off… I'm still in the middle of the block." So the boss block is now a
-     normal block with THE DOOR at its end, and the CAGE stands just past the line, at the start
-     of the NEXT block: its three cover doors live in that block's list, and its street doors
-     start after the cage. (The block counter waits at the boss block until he's down.) */
+  /* 🧱 v0.59 (Talon) — THE WALL IS BACK ON THE LINE. Bosses are blocks 10 · 20 · 30, and the
+     surprise is that you're about to reach the next block and a wall slams down IN FRONT of you.
+     (v0.58 put the cage past the line so the wall dropped BEHIND you: "who cares?")
+     THE DOOR is the last thing before that wall, at the SAME spot in every door block
+     (vendX: block end − cage/5), so on a boss block it stands inside the cage's last stretch,
+     the 4th of four evenly spaced doorways: three COVER doors, then THE DOOR, then the wall.
+     During the fight THE DOOR is shut tight (no shopping mid-fight). */
   let from=start, span=len;
-  if(b>0&&isBossBlock(b-1)){
-    const W=TUNE.arenaWide, lockI=Math.floor(hash32((b-1)*719+3)*3)%3;   // v0.21: the locked one is random
-    for(let i=0;i<3;i++)                        // three COVER doors inside the cage: left · middle · right
-      list.push({x:start+W*(i+1)/4, locked:i===lockI, known:false, looted:false, spent:false, w:46,
-                 vendor:false, roll:hash32((b-1)*313+i*29+13)});
-    from=start+W+120; span=len-W-120;
+  if(isBossBlock(b)){
+    const W=TUNE.arenaWide, lo=start+len-W, lockI=Math.floor(hash32(b*719+3)*3)%3;   // v0.21: the locked one is random
+    for(let i=0;i<3;i++)                        // three COVER doors: ⅕ · ⅖ · ⅗ of the cage
+      list.push({x:lo+W*(i+1)/5, locked:i===lockI, known:false, looted:false, spent:false, w:46,
+                 vendor:false, roll:hash32(b*313+i*29+13)});
+    span=len-W-120;                             // the street before the cage plays like any block
   }
   const count=Math.max(1,Math.round(span/TUNE.doorGap));
   for(let i=0;i<count;i++){
@@ -1110,7 +1110,7 @@ function doorsForBlockRaw(b){
                roll:hash32(b*313+i*29+7)});
   }
   /* "at the end of block five" — a waypoint you walk toward, not a doorstep */
-  if(isVendorBlock(b)||isBossBlock(b)) list.push({x:start+len*0.95,locked:false,known:true,looted:true,
+  if(isVendorBlock(b)||isBossBlock(b)) list.push({x:start+vendX(),locked:false,known:true,looted:true,
                                   spent:false,w:54,vendor:true,roll:1});
   doors.set(b,list); return list;
 }
@@ -1462,7 +1462,9 @@ function doorAction(){
   if(P.pickP>0){ P.pickP=0;P.pickDoor=null; return; }
   if(P.entryT>0){ P.entryT=0;P.entryDoor=null; return; }
   const d=nearbyDoor(P.x); if(!d) return;
-  if(d.vendor){ openShop(d); return; }
+  if(d.vendor){
+    if(arena.active){ floats.push({x:P.x,y:GROUND-80,txt:"🔒 THE DOOR is shut tight",col:"#ff9f68",t:1.1,vy:-22}); return; }   // v0.59
+    openShop(d); return; }
   /* v0.21: 🚪 Dowsing already SHOWS the lock, so skip the "try the handle" step
      and start picking straight away. Knowing should save you time. */
   if((d.known||upg("dowsing"))&&d.locked){ d.known=true; P.pickDoor=d; P.pickP=0.0001; return; }
@@ -1614,7 +1616,7 @@ function armBoss(b){
      stopped you — cause and effect in the wrong order. Now you walk, you
      reach the district line, and THAT is what seals the street.
      (Talon, 2026-11-11.) */
-  arena.trigger=(b+1)*TUNE.blockLen+24;                    // v0.58: one step over the line and the cage slams shut BEHIND you
+  arena.trigger=(b+1)*TUNE.blockLen-24;                    // v0.59: reach the line and the wall slams down IN FRONT of you
   arena.block=b;
 }
 /* the cage closes: the wall drops AHEAD at the district line,
@@ -1626,11 +1628,11 @@ function startBoss(){
   /* a fixed ~820px cage, not a fraction of the block: narrow enough that BOTH
      barriers are on screen at once, so it reads as a cage instead of "a long
      street with a wall somewhere behind me". (Talon, 2026-11-11.) */
-  const lo=(b+1)*len, hi=lo+TUNE.arenaWide;      // v0.58: the cage's LEFT wall is the block line (THE DOOR waits just before it)
+  const hi=(b+1)*len, lo=hi-TUNE.arenaWide;      // v0.59: the cage's RIGHT wall is the block line — it drops in front of you
   /* 🧟 v0.25: he waits at the FAR end of the cage (Talon), not right behind you.
      You walked in from the left and the cage closed ahead of you, so you're at
      the right wall — he's across the whole arena. Room to read him. */
-  const e=makeEnemy(def, hi-60, -1);             // v0.58: you came in at the left wall; he waits at the far one
+  const e=makeEnemy(def, lo+60, 1);              // he's at the far (left) wall, behind you: room to read him
   e.isBoss=true; e.lane=0;
   e.phase=1; e.mode="walk"; e.modeT=0; e.chargeT=TUNE.chargeEvery*0.6;
   e.cracks=0; e.vulnT=0; e.guardT=0;
@@ -4017,11 +4019,12 @@ function draw(){
       if(d.vendor){
         /* 🕯️ THE DOOR — crooked, wooden, candlelit, and SHUT with light leaking round its edges.
            Walk up to it and it swings open on its own (Talon: to the kids it's the PORTAL). */
-        const near=!dead&&!P.hidden&&Math.abs(P.x-d.x)<120;
-        d._op=(d._op||0)+((near?1:0)-(d._op||0))*0.12; if(d._op<0.002) d._op=0;
+        const shut=arena.active, near=!shut&&!dead&&!P.hidden&&Math.abs(P.x-d.x)<120;
+        { const now=performance.now(), dt2=Math.min(0.1,((now-(d._opT||now))/1000)); d._opT=now;   // v0.59: ~1.6s to swing open
+          d._op=Math.max(0,Math.min(1,(d._op||0)+(near?dt2/1.6:-dt2/0.6))); }
         const op=d._op, ease=op*op*(3-2*op);
         const gg=ctx.createRadialGradient(px,BASE-h/2,4,px,BASE-h/2,90+40*ease);
-        gg.addColorStop(0,"rgba(255,190,100,"+(0.32+0.3*ease)+")"); gg.addColorStop(1,"rgba(255,190,100,0)");
+        gg.addColorStop(0,"rgba(255,190,100,"+(shut?0.12:0.32+0.3*ease)+")"); gg.addColorStop(1,"rgba(255,190,100,0)");
         ctx.fillStyle=gg; ctx.fillRect(px-140,top-90,280,h+100);
         if(ease>0.02) spills.push(()=>{                  // the light pours out onto the sidewalk
           ctx.save(); ctx.globalAlpha=0.55*ease;
@@ -4188,7 +4191,17 @@ function draw(){
   // draw back lanes first so a crowd layers instead of becoming one silhouette
   const drawList=enemies.slice().sort((a,b)=>b.lane-a.lane);
   for(const e of drawList){
-    const px=e.x-cam; if(px<-80||px>VW+80) continue;
+    const px=e.x-cam;
+    if(px<-80||px>VW+80){                                    // 🎯 v0.59 (Talon): an off-screen aimer still warns you
+      if(e.aim>0){ const L=Math.max(520,Math.abs(P.x-e.x)+60);
+        ctx.globalAlpha=0.35+0.3*Math.sin(e.aim*40);
+        ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
+        ctx.beginPath(); ctx.moveTo(px+e.facing*16,GROUND-34); ctx.lineTo(px+e.facing*L,GROUND-34); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha=1;
+        // (the edge glint + arrow further down already marks WHERE he is)
+      }
+      continue;
+    }
     // lanes are functional now, so they get a touch more separation — but
     // feet still stay near the ground. 9px was hovering; 5px reads as depth.
     const d=e.def, by=Math.sin(e.bob)*2 - e.lane*5;
@@ -4198,7 +4211,7 @@ function draw(){
       ctx.globalAlpha=0.35+0.3*Math.sin(e.aim*40);
       ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
       ctx.beginPath(); ctx.moveTo(px+e.facing*16,GROUND-34);
-      ctx.lineTo(px+e.facing*520,GROUND-34); ctx.stroke();
+      ctx.lineTo(px+e.facing*Math.max(520,Math.abs(P.x-e.x)+60),GROUND-34); ctx.stroke();   // v0.59: the line reaches YOU
       ctx.setLineDash([]); ctx.globalAlpha=1;
       drawAimMarks(px,GROUND-dh-20+by,e.aim);              // 🎨 v0.30: the sheet's "!!" = aiming at you
     }
@@ -4524,7 +4537,7 @@ function draw(){
          Nimble can't answer, and the reason it's worth 40. */
       const dow=upg("dowsing"), dows=dow&&hasStash(d);
       const seenLocked=(d.known||dow)&&d.locked;
-      if(d.vendor){txt="▼ THE DOOR — he's in there";col="#ffd166";}
+      if(d.vendor){txt=arena.active?"THE DOOR — shut tight till it's over":"▼ THE DOOR — he's in there";col=arena.active?"#ff9f68":"#ffd166";}
       else if(seenLocked){txt="🔒 locked — ▼ to pick it ("+pickSecs().toFixed(1)+"s)"
              +(dows?"  ✨ worth it":"");col=dows?"#ffd166":"#ff9f68";}
       else if(d.looted){txt="▼ already searched";col="#6f6b85";}
