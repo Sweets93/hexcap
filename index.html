@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.63 — Breacher</title>
+<title>HexCap v0.64 — Polish</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -310,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.63 — BREACHER</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.64 — POLISH</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -336,7 +336,7 @@
   <div id="arms">
     <div class="arm sel" data-w="hex"><div class="n">✦</div><div class="l">HEX</div><div class="c">∞</div><div class="r" id="rHex">close</div><div class="cdbar"><i></i></div></div>
     <div class="arm" data-w="ember"><div class="n">🔥</div><div class="l" id="lEmberName">EMBER</div><div class="c" id="nEmber">0</div><div class="r" id="rEmber">far · blast</div><div class="cdbar"><i></i></div></div>
-    <div class="arm" data-w="lance"><div class="n">⚡</div><div class="l">LANCE</div><div class="c" id="nLance">0</div><div class="r" id="rLance">far · pierces</div><div class="cdbar"><i></i></div></div>
+    <div class="arm" data-w="lance"><div class="n">❄️</div><div class="l">LANCE</div><div class="c" id="nLance">0</div><div class="r" id="rLance">far · pierces</div><div class="cdbar"><i></i></div></div>
     <div class="arm" data-w="doom"><div class="n">💀</div><div class="l">DOOM 5</div><div class="c" id="nDoom">0</div><div class="r" id="rDoom">charged</div><div class="cdbar"><i></i></div></div>
     <div class="arm" id="potChip" style="max-width:120px"><div class="n">🧪</div><div class="l">POTION</div><div class="c" id="nPot">0</div><div class="r">4 · use</div><div class="cdbar"><i></i></div></div>
   </div>
@@ -424,7 +424,7 @@
       <div id="padArms">
         <button data-w="hex"   id="pHex"   data-label="HEX">✦</button>
         <button data-w="ember" id="pEmber" data-label="EMBER">🔥</button>
-        <button data-w="lance" id="pLance" data-label="LANCE">⚡</button>
+        <button data-w="lance" id="pLance" data-label="LANCE">❄️</button>
         <button data-w="doom"  id="pDoom"  data-label="DOOM">💀</button>
         <button id="pPot" data-label="POTION">🧪</button>
       </div>
@@ -631,7 +631,7 @@ const ARMS = {
         💀 DOOM  — ONE BIG TARGET: a charged, rooted cast. Unlocked by your first boss. */
   ember:{key:"ember",get label(){return upg("twin")?"FIREBALL":"EMBER"},icon:"🔥",col:"#ff8c42",pierce:false,aoe:true,
        get dmg(){return TUNE.emberDmg+upg("kindling")}, get cd(){return TUNE.runeCD}},
-  lance:{key:"lance",label:"LANCE",icon:"⚡",col:"#8fd8ff",pierce:true,
+  lance:{key:"lance",label:"LANCE",icon:"❄️",col:"#8fd8ff",pierce:true,          // ❄️ v0.64: the FROST Lance (Talon: it reads as ice)
        get dmg(){return TUNE.lanceDmg+upg("conduction")}, get cd(){return TUNE.runeCD}},
   doom:{key:"doom",label:"DOOM",icon:"💀",col:"#b06bff",pierce:false,doom:true,
        get dmg(){return TUNE.doomDmg+2*upg("malice")}, get cd(){return TUNE.runeCD}}
@@ -847,7 +847,7 @@ const SIGILS=[
   {id:"twin",    tier:1,icon:"🔥",name:"Fireball?!", max:1,cost:[20],
    step:"your Ember becomes FIREBALL — a much bigger blast",
    now:lv=>`${lv?TUNE.fireballBlast:TUNE.emberBlast}px → ${TUNE.fireballBlast}px blast`},
-  {id:"deeplance",tier:1,icon:"⚡",name:"Deep Lance",max:2,cost:[16,34],
+  {id:"deeplance",tier:1,icon:"❄️",name:"Deep Frost",max:2,cost:[16,34],
    step:"+2 lance pierce",      now:lv=>`${lancePierce()} → ${lancePierce()+2} bodies`},
   /* 🛡️ v0.24 — WARD: the Shotgunner stays scary (Talon: "you don't get to swat all
      of them… you've got to get in a door, or eventually upgrade"). Each level, one
@@ -915,7 +915,7 @@ const SIGILS=[
   {id:"kindling",tier:3,icon:"🔥",name:"Kindling",   max:0,
    costFn:lv=>Math.ceil(22*Math.pow(1.205,lv)),
    step:"+1 ember / fireball damage", now:lv=>`${ARMS.ember.dmg} → ${ARMS.ember.dmg+1} dmg`},
-  {id:"conduction",tier:3,icon:"⚡",name:"Conduction",max:0,
+  {id:"conduction",tier:3,icon:"❄️",name:"Frostbite",max:0,
    costFn:lv=>Math.ceil(22*Math.pow(1.205,lv)),
    step:"+1 lance damage",      now:lv=>`${ARMS.lance.dmg} → ${ARMS.lance.dmg+1} dmg`},
   /* 💀 v0.26 — Doom scales TWICE as fast as the others (Talon: "+2 while the
@@ -1503,7 +1503,7 @@ function rollStash(mult,d){
   else if(r<0.82||(r<0.95&&!runeUnlocked("lance"))){ const n=Math.max(1,Math.round((1+Math.random()*2)*mult));
     P.runes.ember=(P.runes.ember||0)+n; txt="🔥 +"+n; col="#ff8c42"; }      // 🔓 v0.26: no Lances before block 8
   else if(r<0.95){ const n=Math.max(1,Math.round(mult));
-    P.runes.lance=(P.runes.lance||0)+n; txt="⚡ +"+n; col="#c08bff"; }
+    P.runes.lance=(P.runes.lance||0)+n; txt="❄️ +"+n; col="#8fd8ff"; }
   else { if(P.hp<maxHP()){P.hp++;txt="❤️ +1";col="#ff6b8b";}
          else {P.coin+=12;led.earn+=12;txt="+12";col="#ffd166";coin=true;flyCoins(P.x,GROUND-50,12,0.35);} }
   floats.push({x:P.x,y:GROUND-82,txt:"A STASH!",col:"#fff",t:1.4,vy:-22});
@@ -1546,7 +1546,7 @@ function renderShop(){
   /* 🔮 v0.26: each rune sold by its JOB; Lance and Doom appear once unlocked */
   const defs=[
     {k:"ember",t:"🔥 "+ARMS.ember.label,d:"Bursts on the first body — hits everyone around it. For crowds.",c:()=>TUNE.emberCost},
-    runeUnlocked("lance")&&{k:"lance",t:"⚡ LANCE",d:"Pierces everything in the line. For rows.",c:()=>TUNE.lanceCost},
+    runeUnlocked("lance")&&{k:"lance",t:"❄️ FROST LANCE",d:"An ice spear: pierces everything in the line. For rows.",c:()=>TUNE.lanceCost},
     runeUnlocked("doom")&&{k:"doom",t:"💀 DOOM",d:"Plant your feet and charge it. One target, enormous damage.",c:()=>TUNE.doomCost},
     {k:"mend", t:"🩹 MEND",   d:"One heart back, right here, right now.",c:()=>TUNE.mendCost},
     {k:"pot",  t:"🧪 POTION",d:"Carry it out. Drinking roots you.",c:()=>TUNE.potCost}
@@ -2838,6 +2838,34 @@ function drawWizard(ppx){
   c.restore();
 }
 /* the sheet's yellow "!!" — here it means: THIS ONE IS AIMING AT YOU */
+/* 🔴 v0.64 THE SNIPER'S LASER (Talon's design). Only snipers draw a line, and it's a faint ORANGE
+   laser (their colour) from the scope that ends ON THE WIZARD: the line runs behind him and a little
+   glowing dot sits on his near side, tracking him as he moves. Every other gun keeps just its "!!".
+   (v0.59 gave every aiming gun a long dotted line: in a crowd that was a web of lines, too much info.) */
+let laserDots=[];
+function sniperLaser(e,px){
+  if(e.def.ranged!=="rifle"||e.aim<=0||P.hidden||dead) return;
+  const sx=px+e.facing*16, y=GROUND-34, toward=Math.sign(P.x-e.x)===e.facing;
+  const tx=toward?(P.x-cam)-e.facing*8:sx+e.facing*1400;          // the near side of his body
+  const fl=0.75+0.25*Math.sin(performance.now()/90+e.x);
+  ctx.save(); ctx.lineCap="round";
+  ctx.globalAlpha=0.08*fl; ctx.strokeStyle="#ff7a2a"; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(sx,y); ctx.lineTo(tx,y); ctx.stroke();
+  ctx.globalAlpha=0.32*fl; ctx.strokeStyle="#ff9d3c"; ctx.lineWidth=1.1;
+  ctx.beginPath(); ctx.moveTo(sx,y); ctx.lineTo(tx,y); ctx.stroke();
+  ctx.restore();
+  if(toward) laserDots.push({x:tx,y,fl});
+}
+function drawLaserDots(){                                         // drawn AFTER the wizard: the dot is ON him
+  for(const d of laserDots){
+    ctx.save();
+    const g=ctx.createRadialGradient(d.x,d.y,0,d.x,d.y,10); g.addColorStop(0,"rgba(255,140,50,"+(0.65*d.fl)+")"); g.addColorStop(1,"rgba(255,140,50,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(d.x,d.y,10,0,7); ctx.fill();
+    ctx.globalAlpha=0.95*d.fl; ctx.fillStyle="#ffe2c4"; ctx.beginPath(); ctx.arc(d.x,d.y,2.4,0,7); ctx.fill();
+    ctx.restore();
+  }
+  laserDots=[];
+}
 function drawAimMarks(px,topY,t){
   ctx.save(); ctx.strokeStyle="#f2c14e"; ctx.lineCap="round"; ctx.lineWidth=3;
   ctx.globalAlpha=0.65+0.35*Math.sin(t*40);
@@ -2916,7 +2944,8 @@ const SFX={
   ember:     {gap:.05, fn:(a,o,t)=>nz(a,o,t,{d:.14,v:.14,type:"bandpass",f:900,f2:2400,q:1.2})},
   boom:      {gap:.06, fn:(a,o,t,x)=>{const big=x&&x.big; nz(a,o,t,{d:big?.5:.32,v:big?.42:.3,type:"lowpass",f:1400,f2:120});
                                       tn(a,o,t,{f:140,f2:45,d:big?.42:.25,type:"square",v:.14});}},
-  lance:     {gap:.05, fn:(a,o,t)=>{tn(a,o,t,{f:1900,f2:260,d:.16,type:"sawtooth",v:.1}); nz(a,o,t,{d:.12,v:.1,type:"highpass",f:2500});}},
+  lance:     {gap:.05, fn:(a,o,t)=>{tn(a,o,t,{f:2637,f2:1760,d:.14,type:"triangle",v:.09}); tn(a,o,t+.02,{f:3520,f2:3136,d:.1,type:"sine",v:.05});   // ❄️ v0.64: glassy, not a zap
+                                      nz(a,o,t,{d:.09,v:.06,type:"highpass",f:6000});}},
   doomCharge:{gap:.2,  fn:(a,o,t)=>{const w=doomWind()||TUNE.doomWind; tn(a,o,t,{f:110,f2:440,d:w,type:"sawtooth",v:.08,a:.05});
                                       tn(a,o,t,{f:55,f2:220,d:w,type:"square",v:.05,a:.05});}},
   doom:      {gap:.1,  fn:(a,o,t)=>{tn(a,o,t,{f:90,f2:38,d:.5,type:"square",v:.22}); nz(a,o,t,{d:.45,v:.2,type:"lowpass",f:900,f2:80});}},
@@ -3432,7 +3461,7 @@ function step(dt){
     blockIdx=nb;
     /* ⚡ v0.26: the first time you ever reach block 8, the Lance unlocks — mid-run */
     if(!lanceWas&&runeUnlocked("lance")&&!SIM){
-      floats.push({x:P.x,y:GROUND-120,txt:"⚡ LANCE UNLOCKED — find it at The Door",col:"#8fd8ff",t:2.6,vy:-16,big:true});
+      floats.push({x:P.x,y:GROUND-120,txt:"❄️ FROST LANCE UNLOCKED — find it at The Door",col:"#8fd8ff",t:2.6,vy:-16,big:true});
       sfx("fanfare");
       shake=Math.min(1,shake+0.4);
     }
@@ -3849,7 +3878,7 @@ function die(){
     const line=HOARD_LINES[(Math.random()*HOARD_LINES.length)|0].replace("{R}",leftover);
     jab=`<div style="margin-top:8px;color:#ffd166;font-style:italic;font-size:12px">
            “${line}”<br><span style="color:#6f6b85;font-style:normal">— left behind:
-           🔥${P.runes.ember||0} · ⚡${P.runes.lance||0} · 💀${P.runes.doom||0} · 🧪${P.pots} · <i class="cn"></i>${P.coin}</span></div>`;
+           🔥${P.runes.ember||0} · ❄️${P.runes.lance||0} · 💀${P.runes.doom||0} · 🧪${P.pots} · <i class="cn"></i>${P.coin}</span></div>`;
   }
   document.getElementById("overRes").innerHTML=
     `<b>${m}m</b> · block <b>${blockIdx+1}</b> · <b>${kills}</b> dropped<br>
@@ -4142,6 +4171,19 @@ function draw(){
         ctx.fillRect(-w/2,-h*0.72,lw,3); ctx.fillRect(-w/2,-h*0.3,lw,3);
         ctx.restore();
         ctx.strokeStyle="#2e1d0e"; ctx.lineWidth=1.5; ctx.stroke();
+        { /* ⬡ v0.64 (Talon): a PURPLE HEX with a GOLD rim on the door, shining + sparkling: the last hex door
+             in a square city, a landmark you can spot from far off. It rides the leaf as it swings. */
+          const hx=-w/2+lw*0.5, hy=-h*0.62, hr=Math.max(5,11*(lw/(w-3))), tw=performance.now()/1000;
+          { ctx.save(); ctx.shadowColor="#c66bff"; ctx.shadowBlur=shut?6:12+4*Math.sin(tw*3);
+            hexPath(ctx,hx,hy,hr+2); ctx.fillStyle="#f5b83a"; ctx.fill();
+            ctx.shadowBlur=0; hexPath(ctx,hx,hy,hr); ctx.fillStyle="#8f3fd0"; ctx.fill();
+            hexPath(ctx,hx-hr*0.15,hy-hr*0.2,hr*0.42); ctx.fillStyle="#d7a6ff"; ctx.globalAlpha=0.8; ctx.fill(); ctx.restore(); }
+          if(!shut) for(let i=0;i<4;i++){                 // ✦ the sparkles
+            const ph=(tw*0.7+i*0.25)%1, an=i*1.7+tw*0.4, rr=hr+6+ph*8, sx=hx+Math.cos(an)*rr, sy=hy+Math.sin(an)*rr, sz=2.6*Math.sin(ph*Math.PI);
+            ctx.save(); ctx.globalAlpha=Math.sin(ph*Math.PI); ctx.fillStyle=i%2?"#f5b83a":"#e8c8ff";
+            ctx.beginPath(); ctx.moveTo(sx,sy-sz*1.6); ctx.lineTo(sx+sz*0.4,sy-sz*0.4); ctx.lineTo(sx+sz*1.6,sy); ctx.lineTo(sx+sz*0.4,sy+sz*0.4);
+            ctx.lineTo(sx,sy+sz*1.6); ctx.lineTo(sx-sz*0.4,sy+sz*0.4); ctx.lineTo(sx-sz*1.6,sy); ctx.lineTo(sx-sz*0.4,sy-sz*0.4); ctx.closePath(); ctx.fill(); ctx.restore(); }
+        }
         if(ease<0.5){                                     // the knob + a glowing keyhole, while it's shut
           ctx.globalAlpha=1-ease*2;
           ctx.fillStyle="#c9a66b"; ctx.beginPath(); ctx.arc(-w/2+lw-9,-h*0.5,2.6,0,7); ctx.fill();
@@ -4149,7 +4191,7 @@ function draw(){
           ctx.globalAlpha=1; }
         ctx.strokeStyle="#0b0d14"; ctx.lineWidth=2; ctx.strokeRect(-w/2-8,-h-9,w+16,h+9);
         ctx.restore();
-        hangSign(px-w/2-38,top-16,"wood");               // its hanging sign (v0.60: on its LEFT, so nothing crowds the wall)
+        // (v0.64: no sign — THE DOOR wears its shining hex instead)
         const cx=px-w/2-22;                                                               // a candle on a little crate (left side too)
         ctx.fillStyle="#6b4a2e"; ctx.fillRect(cx-10,BASE-16,20,16); ctx.strokeStyle="#0b0d14"; ctx.lineWidth=1.5; ctx.strokeRect(cx-10,BASE-16,20,16);
         ctx.fillStyle="#f2e6cf"; ctx.fillRect(cx-3,BASE-28,6,12);
@@ -4286,13 +4328,7 @@ function draw(){
   for(const e of drawList){
     const px=e.x-cam;
     if(px<-80||px>VW+80){                                    // 🎯 v0.59 (Talon): an off-screen aimer still warns you
-      if(e.aim>0){ const L=Math.max(520,Math.abs(P.x-e.x)+60);
-        ctx.globalAlpha=0.35+0.3*Math.sin(e.aim*40);
-        ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
-        ctx.beginPath(); ctx.moveTo(px+e.facing*16,GROUND-34); ctx.lineTo(px+e.facing*L,GROUND-34); ctx.stroke();
-        ctx.setLineDash([]); ctx.globalAlpha=1;
-        // (the edge glint + arrow further down already marks WHERE he is)
-      }
+      sniperLaser(e,px);                                    // v0.64: only a sniper's faint laser reaches in from off-screen
       continue;
     }
     // lanes are functional now, so they get a touch more separation — but
@@ -4301,12 +4337,8 @@ function draw(){
     const dh=(e.isBoss&&BOSS_ART[d.id])?d.h*1.25:d.h;               // v0.57: overlays ride the BIGGER boss art
     // aim telegraph
     if(e.aim>0){
-      ctx.globalAlpha=0.35+0.3*Math.sin(e.aim*40);
-      ctx.strokeStyle="#ff6b6b"; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
-      ctx.beginPath(); ctx.moveTo(px+e.facing*16,GROUND-34);
-      ctx.lineTo(px+e.facing*Math.max(520,Math.abs(P.x-e.x)+60),GROUND-34); ctx.stroke();   // v0.59: the line reaches YOU
-      ctx.setLineDash([]); ctx.globalAlpha=1;
-      drawAimMarks(px,GROUND-dh-20+by,e.aim);              // 🎨 v0.30: the sheet's "!!" = aiming at you
+      sniperLaser(e,px);                                   // 🔴 v0.64: snipers only — every other gun just shows its "!!"
+      if(d.ranged!=="rifle") drawAimMarks(px,GROUND-dh-20+by,e.aim);   // 🎨 v0.30 "!!" = aiming at you (v0.64: a sniper has only his glint + laser)
     }
     /* 🎨 v0.30 — the eight street units wear Sheet B; bosses keep the old box
        (their art is Sheet E, Pass 2) */
@@ -4483,6 +4515,7 @@ function draw(){
   ctx.globalAlpha=P.hidden?0.55:1;
   if(P.hurtT>0&&Math.floor(P.hurtT*22)%2===0) ctx.globalAlpha*=0.35;
   drawWizard(ppx);                                  // ⬡ the Hex Wizard
+  drawLaserDots();                                  // 🔴 v0.64: the sniper's dot lands ON him
   /* v0.34: the ▶/◀ facing arrow is gone (Talon: "it looks pretty obvious" — the jewel,
      the brim and the motion lines all say which way he faces now) */
   ctx.globalAlpha=1;
@@ -4521,22 +4554,16 @@ function draw(){
     const ex=Math.max(14,Math.min(VW-14,px));
     const off=px<10||px>VW-10;
     const R=RANGED[e.def.ranged];
-    ctx.globalAlpha=0.55+0.45*Math.sin(e.aim*30);
-    ctx.fillStyle="#ff6b6b";
-    if(off){                                  // a sniper you cannot see, but CAN read
-      const side=px<10?-1:1;
-      ctx.beginPath();
-      ctx.moveTo(ex+side*9,GROUND-150); ctx.lineTo(ex-side*5,GROUND-158);
-      ctx.lineTo(ex-side*5,GROUND-142); ctx.closePath(); ctx.fill();
-    }
-    ctx.font="bold 13px Verdana"; ctx.textAlign="center";
-    ctx.fillText(R&&R.glint?"✨":"⚠",ex,GROUND-166);
-    ctx.globalAlpha=1;
-    if(R&&R.glint){                           // 🎯 the scope glint
-      const gg=ctx.createRadialGradient(ex,GROUND-120,0,ex,GROUND-120,22);
+    if(R&&R.glint){                           // 🎯 a SNIPER: just the scope glint, a pulse of light (v0.64, Talon: "obscure")
+      const gx=off?ex:px+e.facing*16, gy=GROUND-36;
+      const gg=ctx.createRadialGradient(gx,gy,0,gx,gy,22);
       gg.addColorStop(0,"rgba(255,255,255,"+(0.35+0.4*Math.sin(e.aim*24))+")");
       gg.addColorStop(1,"rgba(255,220,220,0)");
-      ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(ex,GROUND-120,22,0,7); ctx.fill();
+      ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gx,gy,22,0,7); ctx.fill();
+    } else if(off){                           // any other gun you can't see: a small ⚠ at the edge
+      ctx.globalAlpha=0.55+0.45*Math.sin(e.aim*30);
+      ctx.fillStyle="#ff6b6b"; ctx.font="bold 13px Verdana"; ctx.textAlign="center";
+      ctx.fillText("⚠",ex,GROUND-120); ctx.globalAlpha=1;
     }
   }
 
