@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.62 — Lance</title>
+<title>HexCap v0.63 — Breacher</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -310,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.62 — LANCE</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.63 — BREACHER</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -2492,12 +2492,25 @@ const BOSS_ART={
     else if(crash) c.rotate(0.14*(1-crashT/0.35));
     c.translate(0,dip);
     if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
-    const fs=0.17*W;
-    // BACK arm + fist
-    const armUp=mode==="wind";
-    aBox(c,0.34*W,armUp?-0.98*H:-0.64*H,0.26*W,armUp?0.36*H:0.32*H,0.06*W,p.clothD,p);
-    aFist(c,0.47*W,armUp?-0.98*H:stunned?-0.22*H:-0.3*H,fs,p);
-    aBoxT(c,0.47*W-0.04*W,(armUp?-0.98*H:stunned?-0.22*H:-0.3*H)-0.04*W,0.08*W,0.08*W,p.tank,p);
+    /* 🦍 v0.63 (Talon: "that arm… right out there in the front… the hand kind of just floating").
+       Like the sheet: BOTH arms come down at his SIDES, outside the body, into big armoured
+       GAUNTLETS (a cuff, a charcoal fist, a ▢ stud), framing the plate like a gorilla. The front
+       arm sits UNDER its shoulder pad and BEHIND the plate's edge, so nothing hangs across the plate.
+       ROAR = both fists up over his head · CHARGE = arms tucked behind the plate · STUNNED = hanging low. */
+    const armUp=mode==="wind", tuck=mode==="charge"||crash, gs=0.185*W;
+    const sw=walking?Math.sin(e.bob*0.8)*0.025*H:0;                         // the fists swing a little as he stomps
+    const gaunt=(x,y,up)=>{                                                   // cuff · fist · ▢ stud (one silhouette)
+      aBox(c,x-gs*1.05,up?y+gs*0.55:y-gs*1.3,2.1*gs,0.6*gs,0.14*gs,p.metal,p);
+      aBox(c,x-gs,y-gs*0.85,2*gs,1.75*gs,gs*0.34,p.metalD,p);
+      c.save(); c.lineWidth=Math.max(1,gs*0.16); c.lineCap="round"; c.strokeStyle=p.ol;
+      c.beginPath(); c.moveTo(x-gs*0.8,y+gs*0.35); c.lineTo(x+gs*0.8,y+gs*0.35); c.stroke(); c.restore();   // the knuckle line
+      aBoxT(c,x-gs*0.34,y-gs*0.5,0.68*gs,0.68*gs,p.tank,p);
+    };
+    const arm=(x,top,bot)=>aBox(c,x-0.13*W,Math.min(top,bot),0.26*W,Math.abs(bot-top),0.08*W,p.clothD,p);
+    // BACK arm (his right side, behind the body)
+    { const bx=tuck?0.52*W:stunned?0.62*W:0.68*W, by=armUp?-1.04*H:tuck?-0.36*H:stunned?-0.17*H:-0.3*H-sw;
+      if(armUp) arm(bx,-0.74*H,by+gs*0.6); else arm(bx,-0.74*H,by-gs*1.1);
+      gaunt(bx,by,armUp); }
     // the armoured body
     aBox(c,-0.5*W,-0.8*H,1.0*W,0.54*H,0.08*W,p.cloth,p);
     aBox(c,0.26*W,-0.88*H,0.44*W,0.27*H,0.12*W,vet?p.metal:p.cloth,p);        // back shoulder pad…
@@ -2523,6 +2536,9 @@ const BOSS_ART={
     }
     c.restore();
     if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
+    // the FRONT arm (his left side): under the pad, behind the plate's edge — never across it
+    const fx0=tuck?-0.56*W:stunned?-0.72*W:-0.78*W, fy0=armUp?-1.04*H:tuck?-0.4*H:stunned?-0.17*H:-0.3*H+sw;
+    if(!armUp){ arm(fx0,-0.74*H,fy0-gs*1.1); gaunt(fx0,fy0,false); }
     // the front shoulder pad
     aBox(c,-0.7*W,-0.88*H,0.44*W,0.27*H,0.12*W,vet?p.metal:p.cloth,p);
     c.save(); c.beginPath(); c.rect(-0.66*W,-0.86*H,0.36*W,0.23*H); c.clip();
@@ -2533,12 +2549,10 @@ const BOSS_ART={
     c.shadowBlur=0;
     const px0=mode==="charge"?-0.74*W:-0.62*W;
     batterPlate(c,px0,-0.7*H,0.74*W,0.42*H,p,vet&&e.shieldHp>0,dread,raged);
-    // the FRONT arm + fist (up in the roar, down when stunned)
-    if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
-    aBox(c,-0.66*W,armUp?-0.98*H:-0.62*H,0.24*W,armUp?0.36*H:0.3*H,0.06*W,p.clothD,p);
-    const ffy=armUp?-0.98*H:stunned?-0.2*H:-0.3*H, ffx=mode==="charge"?-0.86*W:-0.56*W;
+    // in the ROAR the front fist goes up over his head, in front of everything
+    if(armUp){ if(raged){ c.shadowColor="#ff4a1a"; c.shadowBlur=14; }
+      arm(fx0,-0.74*H,fy0+gs*0.6); c.shadowBlur=0; gaunt(fx0,fy0,true); }
     c.shadowBlur=0;
-    aFist(c,ffx,ffy,fs,p); aBoxT(c,ffx-0.04*W,ffy-0.04*W,0.08*W,0.08*W,p.tank,p);
     c.restore();
     if(raged&&!down){                            // steam venting off the helmet
       const t=performance.now()/600;
