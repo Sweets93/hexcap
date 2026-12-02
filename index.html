@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.60 — The Arena</title>
+<title>HexCap v0.61 — Coins</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -26,7 +26,10 @@
   #hud{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;
     background:#141826;border:1px solid #242a3d;border-radius:10px;padding:8px 10px;margin-bottom:6px}
   .stat{font-size:12px;color:#8e89a8;white-space:nowrap} .stat b{color:#e8e6f0;font-size:15px}
-  #sCoin{color:#ffd166} .hearts{font-size:15px;letter-spacing:1px}
+  #sCoin{color:#ffd166;display:inline-block;transition:transform .08s}
+  /* 🪙 v0.61 (Talon: the kids thought 🪙 was a MOON) — a little pile of three gold coins */
+  .cn{display:inline-block;width:1.3em;height:1em;vertical-align:-0.18em;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'><g stroke='%235a3508' stroke-width='1.2'><ellipse cx='8' cy='16' rx='6.5' ry='2.8' fill='%23b8741a'/><rect x='1.5' y='13' width='13' height='3' fill='%23b8741a' stroke='none'/><ellipse cx='8' cy='13' rx='6.5' ry='2.8' fill='%23ffd166'/><ellipse cx='18' cy='16' rx='6.5' ry='2.8' fill='%23b8741a'/><rect x='11.5' y='13' width='13' height='3' fill='%23b8741a' stroke='none'/><ellipse cx='18' cy='13' rx='6.5' ry='2.8' fill='%23ffd166'/><ellipse cx='13' cy='9' rx='6.5' ry='2.8' fill='%23b8741a'/><rect x='6.5' y='6' width='13' height='3' fill='%23b8741a' stroke='none'/><ellipse cx='13' cy='6' rx='6.5' ry='2.8' fill='%23ffd166'/></g><ellipse cx='11' cy='5.3' rx='2.6' ry='0.9' fill='%23fff2c0'/></svg>") no-repeat center/contain} .hearts{font-size:15px;letter-spacing:1px}
+  #coinIcon{width:22px;height:17px;vertical-align:-4px}   /* the HUD one is BIG: it's the one the kids read */
   #pauseBtn{background:#1b2031;color:#cfcbe4;border:1px solid #2f3550;
     border-radius:7px;padding:5px 12px;font-size:11px;font-weight:bold;letter-spacing:1px}
   /* 🐛 "THE TERRACES" is 4 chars longer than "DOWNTOWN" — long enough to wrap the
@@ -307,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.60 — THE ARENA</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.61 — COINS</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -315,7 +318,7 @@
     <div class="stat">BLOCK <b id="sBlock">1</b></div>
     <div class="stat">DIST <b id="sDist">0</b>m</div>
     <div class="stat">BEST <b id="sBest">0</b>m</div>
-    <div class="stat">🪙 <b id="sCoin">0</b></div>
+    <div class="stat"><i class="cn" id="coinIcon"></i> <b id="sCoin">0</b></div>
     <div class="stat">NEXT DOOR <b id="sVend">3</b> blk</div>
     <div class="stat" style="color:#ff9f68">TOUGH <b id="sTough">×1.0</b></div>
     <div class="stat hearts" id="sHP">❤️❤️❤️❤️❤️</div>
@@ -353,7 +356,7 @@
       <h2>🚪 THE DOOR</h2>
       <div id="vline"></div>
       <div id="vwarn">⚠️ THE DOOR WON'T BE HERE WHEN YOU LOOK BACK. SPEND WHAT YOU MEAN TO SPEND.</div>
-      <div class="res">🪙 <b id="shopCoin">0</b> &nbsp;·&nbsp; ❤️ <span id="shopHP"></span></div>
+      <div class="res"><i class="cn"></i> <b id="shopCoin">0</b> &nbsp;·&nbsp; ❤️ <span id="shopHP"></span></div>
       <div id="buys"></div>
       <button class="btn" id="leave">BACK TO THE STREET</button>
     </div>
@@ -1172,6 +1175,7 @@ function reset(){
      cd:0,hidden:false,door:null,doorCD:0,entryT:0,entryDoor:null,
      pickP:0,pickDoor:null,pickFlash:0,hurtT:0,maxX:60,casting:0,hexing:0};
   enemies=[];bolts=[];ebolts=[];zaps=[];parts=[];floats=[];booms=[];downs=[];hfx=[];
+  coinFly=[]; coinPending=0;
   cam=0;budget=2;burstT=1.4;blockIdx=0;kills=0;lastX=60;
   arena={active:false,lo:0,hi:0,boss:null,summonT:0,bossMax:1,
          pending:null,trigger:0,block:0,cine:0};
@@ -1494,16 +1498,16 @@ function rollStash(mult,d){
   mult=mult||1;
   if(d&&!(d.roll*100<Math.min(100,TUNE.stash*mult))) return;
   led.stash++; sfx("stash");
-  const r=Math.random()/mult; let txt,col;
-  if(r<0.42){ const c=Math.round((3+Math.random()*10)*mult); P.coin+=c; led.earn+=c; txt="🪙 +"+c; col="#ffd166"; }
+  const r=Math.random()/mult; let txt,col,coin=false;
+  if(r<0.42){ const c=Math.round((3+Math.random()*10)*mult); P.coin+=c; led.earn+=c; txt="+"+c; col="#ffd166"; coin=true; flyCoins(P.x,GROUND-50,c,0.35); }
   else if(r<0.82||(r<0.95&&!runeUnlocked("lance"))){ const n=Math.max(1,Math.round((1+Math.random()*2)*mult));
     P.runes.ember=(P.runes.ember||0)+n; txt="🔥 +"+n; col="#ff8c42"; }      // 🔓 v0.26: no Lances before block 8
   else if(r<0.95){ const n=Math.max(1,Math.round(mult));
     P.runes.lance=(P.runes.lance||0)+n; txt="⚡ +"+n; col="#c08bff"; }
   else { if(P.hp<maxHP()){P.hp++;txt="❤️ +1";col="#ff6b8b";}
-         else {P.coin+=12;led.earn+=12;txt="🪙 +12";col="#ffd166";} }
+         else {P.coin+=12;led.earn+=12;txt="+12";col="#ffd166";coin=true;flyCoins(P.x,GROUND-50,12,0.35);} }
   floats.push({x:P.x,y:GROUND-82,txt:"A STASH!",col:"#fff",t:1.4,vy:-22});
-  floats.push({x:P.x,y:GROUND-104,txt,col,t:1.6,vy:-26,big:true});
+  floats.push({x:P.x,y:GROUND-104,txt,col,t:1.6,vy:-26,big:true,coin});
   hud();
 }
 
@@ -1554,8 +1558,8 @@ function renderShop(){
               : def.k==="mend" ? ` &nbsp;<span style="color:#8e89a8">${P.hp}/${maxHP()} ❤️</span>`
               : ` &nbsp;<span style="color:#8e89a8">have ${P.runes[def.k]||0}</span>`;
     el.innerHTML=`<div class="t">${def.t}${own}</div><div class="d">${def.d}</div>
-      <button>BUY — 🪙${price}</button>
-      <div class="row2"><button>×5 — 🪙${price*5}</button><button>MAX</button></div>`;
+      <button>BUY — <i class="cn"></i>${price}</button>
+      <div class="row2"><button>×5 — <i class="cn"></i>${price*5}</button><button>MAX</button></div>`;
     const [b1,b5,bm]=el.querySelectorAll("button");
     const room=n=>def.k==="pot" ? P.pots+n<=potCap()
                : def.k==="mend" ? P.hp<maxHP()
@@ -2902,6 +2906,7 @@ const SFX={
   doomCharge:{gap:.2,  fn:(a,o,t)=>{const w=doomWind()||TUNE.doomWind; tn(a,o,t,{f:110,f2:440,d:w,type:"sawtooth",v:.08,a:.05});
                                       tn(a,o,t,{f:55,f2:220,d:w,type:"square",v:.05,a:.05});}},
   doom:      {gap:.1,  fn:(a,o,t)=>{tn(a,o,t,{f:90,f2:38,d:.5,type:"square",v:.22}); nz(a,o,t,{d:.45,v:.2,type:"lowpass",f:900,f2:80});}},
+  coin:      {gap:.06, fn:(a,o,t)=>tn(a,o,t,{f:1568,f2:2093,d:.05,type:"triangle",v:.045})},   // 💸 v0.61: a coin lands in the counter
   kill:      {gap:.03, fn:(a,o,t)=>tn(a,o,t,{f:520,f2:980,d:.07,type:"triangle",v:.1})},
   hurt:      {gap:.12, fn:(a,o,t)=>{tn(a,o,t,{f:240,f2:90,d:.2,type:"square",v:.18}); nz(a,o,t,{d:.12,v:.12,type:"lowpass",f:1200});}},
   doorIn:    {gap:.1,  fn:(a,o,t)=>tn(a,o,t,{f:280,f2:560,d:.16,type:"triangle",v:.12})},
@@ -3159,7 +3164,7 @@ function fireDoom(face){
    growing inside its hexagon; Ember/Fireball blow up in a HEXAGON; every body a Lance pierces
    gets a little hex blip.
    ========================================================== */
-const FXDUR={stamp:0.38,flip:0.26,glyph:0.24,blip:0.32,doom:0.6,shatter:0.65};
+const FXDUR={stamp:0.38,flip:0.26,glyph:0.24,blip:0.32,doom:0.85,shatter:0.65};   // 💀 v0.61: Doom's blast lasts longer
 /* ✦ v0.53 — a curse = a FAST flight (`trav`) + a wisp that LINGERS after it lands (`ling`) */
 const CURSE_LINGER=0.34;
 function curse(x1,y1,x2,y2,trav){ return {x1,y1,x2,y2,trav,ling:CURSE_LINGER,t:trav+CURSE_LINGER,dur:trav+CURSE_LINGER}; }
@@ -3216,7 +3221,7 @@ function drawFx(){
         ctx.fillStyle=i%2?"#ff9d3c":"#ffd08a"; ctx.fillRect(-sz/2,-sz/2,sz,sz);
         ctx.strokeStyle="#2a0d06"; ctx.lineWidth=1.2; ctx.strokeRect(-sz/2,-sz/2,sz,sz); ctx.restore(); }
     } else if(h.kind==="doom"){                 // 💀 DOOM: the skull EXPLODES, growing inside its hexagon
-      const r=14+30*Math.sqrt(k), ring=22+60*k;
+      const r=16+36*Math.sqrt(k), ring=24+84*k;                     // v0.61: bigger
       ctx.globalAlpha=0.5*a; hexPath(ctx,x,y,ring); ctx.strokeStyle="#7a2fd0"; ctx.lineWidth=6*a+1; ctx.stroke();
       ctx.globalAlpha=0.22*a; ctx.fillStyle="#3a1066"; ctx.fill();
       if(k<0.25){ ctx.globalAlpha=0.8*(1-k/0.25); hexPath(ctx,x,y,r*0.9); ctx.fillStyle="#f3e3ff"; ctx.fill(); }
@@ -3531,9 +3536,10 @@ function step(dt){
         }
         b.hits.push(e); puff(b.x,b.y,b.doom?"#b06bff":"#fff",b.doom?14:4);
         if(b.reflect&&e.isBoss&&arena.active&&e.def.trait==="advance") marshalCrack(e);   // 🎖️ it got home
+        if(b.doom) e._doomHit=true;
         hitEnemy(e,b.dmg,b.dir,false,b.reflect?"swat":"rune");
         if(b.pierce) fx("blip",e.x,b.y);                            // ⚡ v0.51: a hex blip on every body it pierces
-        if(b.doom&&!SIM) floats.push({x:e.x,y:GROUND-e.def.h-20,txt:"DOOM",col:"#b06bff",t:0.9,vy:-30,big:true});
+        // v0.61: no "DOOM" text — the skull blast IS the word
         if(b.doom) fx("doom",e.x,b.y);                              // 💀 v0.51: the skull explodes inside its hex
         if(b.doom) sfx("boom",{big:true});
         if(b.hits.length>=(b.maxHits||1)){ b.t=-1; break; }
@@ -3745,7 +3751,7 @@ function step(dt){
 
   for(const p of parts){p.t-=dt;p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
   parts=parts.filter(p=>p.t>0);
-  for(const f of floats){f.t-=dt;f.y+=f.vy*dt;}
+  for(const f of floats){ if(f.delay>0){ f.delay-=dt; continue; } f.t-=dt;f.y+=f.vy*dt;}
   floats=floats.filter(f=>f.t>0);
 
   cam+=((P.x-VW*0.42)-cam)*Math.min(1,dt*6);
@@ -3763,8 +3769,9 @@ function killed(e,src){
   if(!SIM&&(e.isBoss?BOSS_ART[e.def.id]:e.def.key)&&downs.length<24)   // 💫 v0.36: he goes down flat (v0.54: bosses with art too)
     downs.push({def:e.def,isBoss:!!e.isBoss,x:e.x,facing:e.facing,lane:e.lane||0,bob:e.bob||0,flash:0,stun:0,
                 shieldHp:0,aim:0,atkT:0,downT:0,hadShield:(e.shieldHp||0)>0});
-  floats.push({x:e.x,y:GROUND-e.def.h-6,txt:"😭",col:"#fff",t:0.95,vy:-54,big:true});
-  if(c>0) floats.push({x:e.x+16,y:GROUND-e.def.h-22,txt:"+"+c,col:"#ffd166",t:0.9,vy:-38});
+  const dz=e._doomHit?0.3:0;                                       // 💀 v0.61: after a Doom, the skull gets the moment first
+  floats.push({x:e.x,y:GROUND-e.def.h-6,txt:"😭",col:"#fff",t:0.95,vy:-54,big:true,delay:dz});
+  flyCoins(e.x,GROUND-e.def.h*0.6,c,dz+0.12);                     // 💸 v0.61: no "+12" — the coins fly to your counter
   if(Math.random()<runeDropPct()/100){
     const w=(Math.random()<0.78||!runeUnlocked("lance"))?"ember":"lance";   // 🔓 v0.26
     P.runes[w]=(P.runes[w]||0)+1;
@@ -3818,11 +3825,11 @@ function die(){
     const line=HOARD_LINES[(Math.random()*HOARD_LINES.length)|0].replace("{R}",leftover);
     jab=`<div style="margin-top:8px;color:#ffd166;font-style:italic;font-size:12px">
            “${line}”<br><span style="color:#6f6b85;font-style:normal">— left behind:
-           🔥${P.runes.ember||0} · ⚡${P.runes.lance||0} · 💀${P.runes.doom||0} · 🧪${P.pots} · 🪙${P.coin}</span></div>`;
+           🔥${P.runes.ember||0} · ⚡${P.runes.lance||0} · 💀${P.runes.doom||0} · 🧪${P.pots} · <i class="cn"></i>${P.coin}</span></div>`;
   }
   document.getElementById("overRes").innerHTML=
     `<b>${m}m</b> · block <b>${blockIdx+1}</b> · <b>${kills}</b> dropped<br>
-     earned 🪙<b>${led.earn}</b> · spent 🪙<b>${led.spend}</b> · <b>${led.fired}</b> runes · <b>${led.hex}</b> hexes<br>
+     earned <i class="cn"></i><b>${led.earn}</b> · spent <i class="cn"></i><b>${led.spend}</b> · <b>${led.fired}</b> runes · <b>${led.hex}</b> hexes<br>
      <span style="color:#ffd166">rune return ${rate}</span> · <b>${led.stash}</b> stashes ·
      <b>${led.pick}</b> locks · <b>${led.back}</b> back-hits · <b>${led.pop}</b> swatted · best <b>${best}m</b>
      <div style="margin-top:9px;color:${gained?"#c08bff":"#6f6b85"};font-size:15px">🔮 +${gained} sigils
@@ -3839,11 +3846,73 @@ function die(){
 }
 
 /* ---------------- HUD ---------------- */
+/* 🪙 v0.61 — the coin pile on the canvas (same drawing as the HUD's .cn icon). (x,y) = its centre. */
+function drawCoinPile(c,x,y,s){
+  c.save(); c.translate(x-13*s,y-10*s); c.scale(s,s); c.lineWidth=1.2; c.strokeStyle="#5a3508";
+  for(const [cx,cy] of [[8,13],[18,13],[13,6]]){
+    c.fillStyle="#b8741a"; c.beginPath(); c.ellipse(cx,cy+3,6.5,2.8,0,0,7); c.fill(); c.stroke();
+    c.fillRect(cx-6.5,cy,13,3);
+    c.fillStyle="#ffd166"; c.beginPath(); c.ellipse(cx,cy,6.5,2.8,0,0,7); c.fill(); c.stroke();
+  }
+  c.fillStyle="#fff2c0"; c.beginPath(); c.ellipse(11,5.3,2.6,0.9,0,0,7); c.fill();
+  c.restore();
+}
+/* a coin tag: the pile, then the number (enemy price tags, loot floats) */
+function coinTag(x,y,txt,font,col){
+  ctx.save(); ctx.font=font||"bold 9px Verdana"; const tw=ctx.measureText(txt).width, sz=parseInt(ctx.font.match(/(\d+)px/)[1]);
+  const iw=sz*1.35, x0=x-(iw+2+tw)/2;
+  drawCoinPile(ctx,x0+iw/2,y-sz*0.36,sz/19);
+  ctx.textAlign="left"; ctx.fillStyle=col||"#ffd166"; ctx.fillText(txt,x0+iw+2,y); ctx.restore();
+}
+/* 💸 v0.61 — COINS FLY HOME. A kill no longer pops "+12" over the body (Talon: a Doom kill was
+   😭 + coins + DOOM all at once). The coins arc up into the HUD counter instead, and the counter
+   only ticks up as they land, so the kids SEE where gold goes. Looks only: P.coin is already paid. */
+let coinFly=[], coinPending=0, coinPulse=0, coinLastT=0;
+function flyCoins(wx,wy,amount,delay){
+  if(SIM||amount<=0) return;
+  const n=Math.max(1,Math.min(7,Math.round(amount/3)));
+  coinPending+=amount;
+  for(let i=0;i<n;i++){
+    const v=Math.floor(amount/n)+(i<amount%n?1:0);
+    coinFly.push({sx:wx-cam+(Math.random()-0.5)*14,sy:wy+(Math.random()-0.5)*10,cx:(Math.random()-0.5)*90,ch:90+Math.random()*60,
+                  t:-(delay||0)-i*0.06,dur:0.62+Math.random()*0.12,v,spin:Math.random()*6});
+  }
+}
+function coinTarget(){
+  const el=document.getElementById("coinIcon");
+  if(!el) return {x:60,y:-20};
+  const r=el.getBoundingClientRect(), cr=cv.getBoundingClientRect();
+  if(!cr.width||!r.width) return {x:60,y:-20};
+  return {x:(r.left+r.width/2-cr.left)*VW/cr.width, y:(r.top+r.height/2-cr.top)*VH/cr.height};
+}
+function drawCoinFly(){
+  const now=performance.now(), dt=coinLastT?Math.min(0.1,(now-coinLastT)/1000):0; coinLastT=now;
+  if(coinPulse>0){ coinPulse=Math.max(0,coinPulse-dt); const el=document.getElementById("sCoin");
+    if(el) el.style.transform=coinPulse>0?"scale("+(1+coinPulse*2.2).toFixed(2)+")":""; }
+  if(!coinFly.length) return;
+  const T=coinTarget(); let landed=0;
+  for(const f of coinFly){
+    f.t+=dt; if(f.t<0) continue;
+    const u=Math.min(1,f.t/f.dur), e=u*u;                       // slow pop up, then it RUSHES home
+    const mx=(f.sx+T.x)/2+f.cx, my=Math.min(f.sy,T.y)-f.ch;    // the arc's control point
+    const x=(1-e)*(1-e)*f.sx+2*(1-e)*e*mx+e*e*T.x, y=(1-e)*(1-e)*f.sy+2*(1-e)*e*my+e*e*T.y;
+    const w=Math.abs(Math.cos(f.spin+f.t*14));
+    ctx.save(); ctx.translate(x,y); ctx.scale(Math.max(0.25,w),1);
+    ctx.fillStyle="#b8741a"; ctx.beginPath(); ctx.arc(0,1,5.2,0,7); ctx.fill();
+    ctx.fillStyle="#ffd166"; ctx.strokeStyle="#5a3508"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(0,0,5.2,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#fff2c0"; ctx.fillRect(-1.5,-3,2,2.5);
+    ctx.restore();
+    if(u>=1){ f.done=true; landed+=f.v; }
+  }
+  if(landed){ coinPending=Math.max(0,coinPending-landed); coinPulse=0.12; if(typeof sfx==="function") sfx("coin");
+    const el=document.getElementById("sCoin"); if(el) el.textContent=Math.max(0,P.coin-coinPending); }
+  coinFly=coinFly.filter(f=>!f.done);
+}
 function hud(){
   if(SIM) return;
   const g=(id,v)=>document.getElementById(id).textContent=v;
   g("sBlock",blockIdx+1); g("sDist",Math.round(P.maxX/40)); g("sBest",best);
-  g("sCoin",P.coin); g("sVend",blocksToVendor(blockIdx));
+  g("sCoin",Math.max(0,P.coin-coinPending));             // 💸 v0.61: it counts up as the coins LAND g("sVend",blocksToVendor(blockIdx));
   g("sHP","❤️".repeat(Math.max(0,P.hp))+"🖤".repeat(Math.max(0,maxHP()-Math.max(0,P.hp)))
           +(P.wind?" ⏳":""));
   g("sSig",META.sigils); g("sDeep",META.deepest);
@@ -4250,7 +4319,7 @@ function draw(){
     const hpMax=e.hpMax||d.hp;
     if(e.hp<hpMax) bar(GROUND-dh-9+by,e.hp/hpMax,"#ff6b8b");
     ctx.font="bold 9px Verdana"; ctx.fillStyle="#ffd166";
-    ctx.fillText("🪙"+coinOf(d),px,GROUND-dh-(d.shield?26:17)+by);
+    coinTag(px,GROUND-dh-(d.shield?26:17)+by,""+coinOf(d),"bold 9px Verdana","#ffd166");   // 🪙 v0.61: the coin pile
     if(d.stagger===0){ ctx.fillStyle="#8d8f9e"; ctx.font="bold 8px Verdana";
       ctx.fillText("UNFLINCHING",px,GROUND-dh-28+by); }
     // 🗡️ the flank window, made visible — informed choice, not a secret
@@ -4395,11 +4464,14 @@ function draw(){
   }
   ctx.globalAlpha=1;
   for(const f of floats){
+    if(f.delay>0) continue;
     ctx.globalAlpha=Math.max(0,Math.min(1,f.t*1.6));
     ctx.font=f.big?"20px serif":"bold 13px Verdana"; ctx.textAlign="center";
+    if(f.coin){ coinTag(f.x-cam,f.y,f.txt,ctx.font,f.col); continue; }
     ctx.fillStyle=f.col; ctx.fillText(f.txt,f.x-cam,f.y);
   }
   ctx.globalAlpha=1;
+  drawCoinFly();                                                   // 💸 v0.61
 
   function ring(x,pr,col,label){
     ctx.strokeStyle="#2b3148"; ctx.lineWidth=5;
@@ -5019,7 +5091,7 @@ function renderSig(){
       const reqOk=sigReqMet(s,META.up);                     // 🔗 v0.24 prerequisites
       const afford=open&&reqOk&&!maxed&&META.sigils>=price;
       return `<div class="sig ${!open?'locked':''} ${maxed?'maxed':''}">
-        <div class="st"><span>${s.icon} ${open?s.name:"? ? ?"}</span>
+        <div class="st"><span>${s.icon==="🪙"?'<i class="cn"></i>':s.icon} ${open?s.name:"? ? ?"}</span>
           <span class="lv">${inf?("♾️ LV "+lv):(maxed?"MAX":lv+"/"+s.max)}</span></div>
         <div class="sd">${open?(s.step+(s.now?(maxed
             /* v0.27 — maxed shows where you ARE, not a next step that doesn't exist (Talon) */
@@ -5156,7 +5228,7 @@ function showTitle(){
   const r=loadSave(), c=document.getElementById("tContinue"), n=document.getElementById("tNew");
   c.style.display=r?"":"none";
   if(r) c.innerHTML="▶ CONTINUE — BLOCK "+((r.block|0)+1)+
-    `<div style="font-size:11px;font-weight:normal;opacity:.85;margin-top:2px">❤️ ${r.hp} · 🪙 ${r.coin} · 🔥 ${(r.runes&&r.runes.ember)||0}${r.paid?` · bosses paid 🔮${r.paid}`:""}</div>`;
+    `<div style="font-size:11px;font-weight:normal;opacity:.85;margin-top:2px">❤️ ${r.hp} · <i class="cn"></i> ${r.coin} · 🔥 ${(r.runes&&r.runes.ember)||0}${r.paid?` · bosses paid 🔮${r.paid}`:""}</div>`;
   n.dataset.arm=""; n.textContent=r?"NEW RUN":"▶ NEW RUN";
   /* 🏁 v0.49 — late starts, once you've beaten a boss */
   const ch=startChoices(), row=document.getElementById("tStarts");
