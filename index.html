@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.64 — Polish</title>
+<title>HexCap v0.65 — Icons</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -310,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.64 — POLISH</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.65 — ICONS</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -1189,10 +1189,35 @@ function reset(){
   document.getElementById("pauseBtn").textContent="⏸ PAUSE";
   banner("BLOCK 1"); hud();
 }
-function banner(t){
+/* 🖼️ v0.65 PORTRAITS (Talon: "I want it to be ours" — no emoji faces on announcements). Every unit
+   and boss is already drawn in code, so a portrait is just his own painter, framed on the head and
+   shoulders, rendered once into a little canvas and cached (the DOM gets a data-URL of it). */
+const PORTRAITS={}, PORTRAIT_URL={};
+function portraitCanvas(def,isBoss){
+  if(!def) return null;
+  const key=isBoss?("b:"+def.id+":"+(def.rankName||"")):("u:"+def.key);
+  if(PORTRAITS[key]!==undefined) return PORTRAITS[key];
+  const fn=isBoss?BOSS_ART[def.id]:UNIT_ART[def.key];
+  if(!fn||typeof document==="undefined"){ PORTRAITS[key]=null; return null; }
+  const S=96, oc=document.createElement("canvas"); oc.width=oc.height=S; const c=oc.getContext("2d");
+  let e; try{ e=makeEnemy(def,0,-1); }catch(_){ e={def,hp:1}; }
+  Object.assign(e,{isBoss:!!isBoss,lane:0,flash:0,stun:0,daze:0,aim:0,bob:0,atkT:0,fireT:0,mode:"walk",facing:-1});
+  const W=def.w, H=def.h, k=S/(0.78*H);
+  c.translate(S*0.5,1.22*H*k); c.scale(k,k); c.lineWidth=Math.max(1.5,H*0.045); c.lineJoin="round";
+  try{ fn(c,W,H,artPal(e),e,""); }catch(_){}
+  PORTRAITS[key]=oc; return oc;
+}
+function portraitHTML(def,isBoss,px){
+  const oc=portraitCanvas(def,isBoss); if(!oc) return "";
+  const key=isBoss?("b:"+def.id+":"+(def.rankName||"")):("u:"+def.key);
+  if(!PORTRAIT_URL[key]) PORTRAIT_URL[key]=oc.toDataURL("image/png");
+  return `<img src="${PORTRAIT_URL[key]}" alt="" style="height:${px}px;width:${px}px;vertical-align:middle;margin:0 8px 0 0;border-radius:6px;background:rgba(10,10,18,.55);box-shadow:0 0 0 2px #ff9d3c">`;
+}
+function banner(t,icon){
   if(SIM) return;
   const el=document.getElementById("banner");
-  el.textContent=t; el.style.opacity=1; bannerT=1.6;
+  el.textContent=t; if(icon) el.insertAdjacentHTML("afterbegin",icon);   // v0.65: a portrait, not an emoji
+  el.style.opacity=1; bannerT=1.6;
 }
 
 /* ---------------- input ---------------- */
@@ -1525,7 +1550,7 @@ function openShop(d){
   if(isBossBlock(blockIdx)&&warn){
     const def=warn;
     document.getElementById("vline").innerHTML=
-      `<span style="color:#ff6b8b;font-style:normal;font-weight:bold">${def.face} ${def.name} is waiting at the district line.</span><br>"${def.tell}"`;
+      `<span style="color:#ff6b8b;font-style:normal;font-weight:bold">${portraitHTML(def,true,30)}${def.name} is waiting at the district line.</span><br>"${def.tell}"`;
   } else {
     document.getElementById("vline").textContent=VLINES[(Math.random()*VLINES.length)|0];
   }
@@ -3471,7 +3496,7 @@ function step(dt){
     if(isBossBlock(blockIdx)){ armBoss(blockIdx); banner("BLOCK "+(blockIdx+1)+" — THE END OF THE LINE"); }
     else if(arena.wonAt===blockIdx-1) banner(newD!==oldD?"THE WAY IS OPEN  ⟩⟩ "+newD.name:"THE WAY IS OPEN");   // v0.58: you're already past the line
     else if(newD!==oldD) banner("⟩⟩ "+newD.name);           // the city changes
-    else if(nu)          banner("BLOCK "+(blockIdx+1)+" — "+nu.face+" "+nu.name.toUpperCase());
+    else if(nu)          banner("BLOCK "+(blockIdx+1)+" — "+nu.name.toUpperCase(),portraitHTML(nu,false,46));   // 🖼️ v0.65
     else if(isVendorBlock(blockIdx)) banner("BLOCK "+(blockIdx+1)+" — THE DOOR");
     else                 banner("BLOCK "+(blockIdx+1));
     /* ⭐ A UNIT THAT DEBUTS MUST ACTUALLY SHOW UP. The banner used to announce a
@@ -3522,7 +3547,7 @@ function step(dt){
       const ph=b.hp<=b.hpMax/3?3:(b.hp<=b.hpMax*2/3?2:1);
       if(ph>(b.phase||1)){
         b.phase=ph;
-        if(!SIM){ banner(b.def.face+"  PHASE "+ph); shake=1;
+        if(!SIM){ banner(b.def.name+" — PHASE "+ph,portraitHTML(b.def,true,46)); shake=1;
           floats.push({x:b.x,y:GROUND-b.def.h-34,txt:ph===3?"LAST STAND":"HE'S ANGRY",col:"#ff6b8b",t:1.5,vy:-22,big:true}); sfx("phase"); }
       }
       /* 🚧 v0.25 — you can't walk THROUGH a boss (Talon did, at block 40). Doors
@@ -4224,7 +4249,8 @@ function draw(){
         }
         ctx.fillStyle="#9aa0b5"; ctx.fillRect(px+w/2-10,top+h*0.5,4,4);                    // the knob
         const my=top+h*0.44;                                                              // the MIDDLE of the door: where marks go
-        if(d.looted){                                                                     // ✖ searched — a big chalk X
+        const dowsedEmpty=dowse&&!d.looted&&!hasStash(d);                                // v0.65 (Talon): Dowsing KNOWS it's empty — chalk it
+        if(d.looted||dowsedEmpty){                                                        // ✖ searched (or dowsed empty) — a big chalk X
           ctx.strokeStyle="rgba(222,222,232,.7)"; ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.beginPath();
           ctx.moveTo(px-9,my-9); ctx.lineTo(px+9,my+9); ctx.moveTo(px+9,my-9); ctx.lineTo(px-9,my+9); ctx.stroke(); ctx.lineCap="butt";
         } else if(locked){                                                                // 🔒 LOCKED — an orange square padlock on a hasp
@@ -4588,15 +4614,19 @@ function draw(){
     }
     /* 🧟 v0.25 — the bar SAYS what to do. "You cannot make a decision you cannot see." */
     const open=bossVuln(b), st=bossStatus(b), stCol=open?"#5ec27a":(b.mode==="wind"?"#ff6b8b":"#9fd0ff");
-    const nm=b.def.face+"  "+b.def.name+((b.phase||1)>1?"  ·  PHASE "+b.phase:"");
+    const nm=b.def.name+((b.phase||1)>1?"  ·  PHASE "+b.phase:"");
+    const bpc=portraitCanvas(b.def,true);                 // 🖼️ v0.65: his portrait, not an emoji
+    const facePic=(x,y)=>{ if(!bpc) return; ctx.save(); ctx.fillStyle="rgba(10,10,18,.6)"; ctx.fillRect(x,y,20,20);
+      ctx.drawImage(bpc,x,y,20,20); ctx.strokeStyle=b.def.col||"#ff9d3c"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,20,20); ctx.restore(); };
     if(MOBILE){                                  // 📱 v0.57: ONE line on the phone — the bigger boss's head stays clear
       ctx.font="bold 11px Verdana"; const sep="   ·   ";
       const wN=ctx.measureText(nm+sep).width, wS=ctx.measureText(st).width, x0=VW/2-(wN+wS)/2;
+      facePic(x0-26,Y+6);
       ctx.textAlign="left"; ctx.fillStyle="#fff"; ctx.fillText(nm+sep,x0,Y+21);
       ctx.fillStyle=stCol; ctx.fillText(st,x0+wN,Y+21); ctx.textAlign="center";
     } else {
       ctx.fillStyle="#fff"; ctx.font="bold 12px Verdana"; ctx.textAlign="center";
-      ctx.fillText(nm,VW/2,Y+21);
+      ctx.fillText(nm,VW/2,Y+21); facePic(VW/2-ctx.measureText(nm).width/2-28,Y+6);
       ctx.font="bold 11px Verdana";
       ctx.fillStyle="rgba(11,13,20,.82)"; ctx.fillRect(X-8,Y+18+8,W+16,18);
       ctx.fillStyle=stCol; ctx.fillText(st,VW/2,Y+39);
@@ -4639,7 +4669,10 @@ function draw(){
     ctx.fillStyle=d.col;     ctx.fillRect(0,cy-62+slide,VW,3);
     ctx.fillStyle=d.col;     ctx.fillRect(0,cy+59+slide,VW,3);
     ctx.textAlign="center";
-    ctx.font="44px serif";  ctx.fillText(d.face,VW/2-Math.min(190,VW*0.3),cy+14+slide);
+    { const pc=portraitCanvas(d,true), fx=VW/2-Math.min(235,VW*0.34);           // 🖼️ v0.65: his portrait
+      if(pc){ ctx.fillStyle="#0c0a12"; ctx.fillRect(fx-44,cy-44+slide,88,88); ctx.drawImage(pc,fx-44,cy-44+slide,88,88);
+        ctx.strokeStyle=d.col; ctx.lineWidth=3; ctx.strokeRect(fx-44,cy-44+slide,88,88); }
+      else { ctx.font="44px serif"; ctx.fillText(d.face,fx,cy+14+slide); } }
     ctx.fillStyle="#fff"; ctx.font="bold 26px Verdana"; ctx.letterSpacing="3px";
     ctx.fillText(d.name,VW/2+36,cy-8+slide);
     ctx.letterSpacing="0px";
