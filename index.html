@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.72 — Checkpoints</title>
+<title>HexCap v0.73 — Field Guide</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -61,6 +61,13 @@
     flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:14px;
     overflow-y:auto;-webkit-overflow-scrolling:touch}
   .panel > :first-child{margin-top:auto}
+  /* 📖 v0.73 the Field Guide */
+  .ghd{margin:12px 0 6px;font-size:12px;font-weight:bold;letter-spacing:3px;color:#c08bff;text-align:left;width:min(760px,96%)}
+  .ghd span{color:#6f6b85;letter-spacing:1px;font-weight:normal}
+  .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;width:min(760px,96%)}
+  .gcard{display:flex;gap:10px;align-items:center;text-align:left;background:#1a1726;border:1px solid #2e2840;border-radius:10px;padding:8px}
+  .gcard .gtx{font-size:12px;color:#b9b3cf;line-height:1.35} .gcard .gtx b{font-size:13px;letter-spacing:1px}
+  .gcard.unseen .gpic img{filter:brightness(0) opacity(.55)} .gcard.unseen{opacity:.8}
   .panel > :last-child{margin-bottom:auto}
   #leave{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 18px rgba(8,9,15,.95)}
   .panel h2{margin:0 0 4px;font-size:25px;letter-spacing:2px}
@@ -310,7 +317,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.72 — CHECKPOINTS</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.73 — FIELD GUIDE</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -360,9 +367,14 @@
       <div id="buys"></div>
       <button class="btn" id="leave">BACK TO THE STREET</button>
     </div>
+    <div class="panel" id="guide" style="z-index:70"><h2>📖 FIELD GUIDE</h2>
+      <div class="res" style="color:#8e89a8;font-style:italic">Everyone you've met on the street, and how to beat them.</div>
+      <div id="guideBody"></div>
+      <button class="btn" id="guideBack" style="margin-bottom:auto">BACK</button></div>
     <div class="panel" id="pz"><h2>PAUSED</h2>
       <div class="res">Take your time. Nothing's moving.</div>
       <button class="btn" id="resume">RESUME</button>
+      <button class="btn" id="pzGuide" style="background:#2a2142;color:#e8e6f0;font-size:13px;padding:8px 14px;margin-top:6px">📖 FIELD GUIDE</button>
       <button class="btn" id="quitBtn" style="background:#3a3752;color:#e8e6f0;font-size:13px;padding:8px 14px;margin-top:6px">💾 SAVE &amp; QUIT TO MENU</button>
       <div id="ctrlRow">
         <span>Controls:</span>
@@ -397,7 +409,8 @@
         <button class="btn" id="tContinue" style="min-width:240px">▶ CONTINUE</button>
         <div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:center">
           <button class="btn" id="tNew" style="min-width:150px">▶ NEW RUN</button>
-          <button class="btn" id="tSig" style="min-width:150px;background:#c08bff">🔮 SIGILS</button></div>
+          <button class="btn" id="tSig" style="min-width:150px;background:#c08bff">🔮 SIGILS</button>
+          <button class="btn" id="tGuide" style="min-width:110px;background:#2a2142;color:#e8e6f0">📖 GUIDE</button></div>
         <div id="tStarts" style="display:none;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-width:560px"></div>
       </div>
       <div id="credits" style="margin-top:12px;font-size:10px;letter-spacing:2px;color:#6f6b85">A GAME BY <b style="color:#c08bff">TALON</b> &nbsp;·&nbsp; BUILT WITH CLAUDE &nbsp;·&nbsp; PLAYTESTED BY THE KIDS</div></div>
@@ -968,10 +981,10 @@ function sigGateOK(s,lv){ return sigDeepest()>=sigGate(s,lv); }
 function kitFor(L){ if(L<=0) return {e:0,d:0,g:0}; const S=31+30*(L-1); return {e:S*8,d:Math.floor(S/10),g:S*25}; }
 function kitText(L){ const k=kitFor(L); return L?`🔥${k.e} · 💀${k.d} · ${k.g} gold`:"nothing"; }
 
-let META={sigils:0,deepest:1,up:{}};
+let META={sigils:0,deepest:1,up:{},seen:{}};
 function metaLoad(){
   try{ const r=JSON.parse(localStorage.getItem("hexcap_meta"));
-       if(r&&typeof r==="object") META={sigils:r.sigils|0,deepest:Math.max(1,r.deepest|0),up:r.up||{}};
+       if(r&&typeof r==="object") META={sigils:r.sigils|0,deepest:Math.max(1,r.deepest|0),up:r.up||{},seen:r.seen||{}};   // 📖 v0.73: who you've met
   }catch(e){}
 }
 function metaSave(){ try{ localStorage.setItem("hexcap_meta",JSON.stringify(META)); }catch(e){} }
@@ -1310,7 +1323,7 @@ const ICONS={
       for(let i=0;i<=40;i++){ const t=i/40*Math.PI*2, d=1+Math.sin(t)*Math.sin(t), x=s*0.5+s*0.26*Math.cos(t)/d, y=s*0.5+s*0.26*Math.sin(t)*Math.cos(t)/d; i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); } },
 };
 const ICON_KEYS=[["❤️","heart"],["❤","heart"],["🖤","heartE"],["🧪","potion"],["🩹","mend"],["🔮","sigil"],["⏳","wind"],["✦","hex"],["🔥","ember"],
-  ["❄️","frost"],["❄","frost"],["💀","doom"],["🔒","lock"],["◆","tier"],["🚪","door"],["⚠️","warn"],["⚠","warn"],["✨","glow"],["😭","cry"],["💫","stun"],["💨","charge"],["❓","search"],["⛏","deep"],["♾️","inf"],["♾","inf"],["🏆","crown"],["🛡️","guard"],["🛡","guard"],["🎯","aimOpen"],["🎒","sig_kit"],
+  ["❄️","frost"],["❄","frost"],["💀","doom"],["🔒","lock"],["◆","tier"],["🚪","door"],["⚠️","warn"],["⚠","warn"],["✨","glow"],["😭","cry"],["💫","stun"],["💨","charge"],["❓","search"],["⛏","deep"],["♾️","inf"],["♾","inf"],["🏆","crown"],["🛡️","guard"],["🛡","guard"],["🎯","aimOpen"],["🎒","sig_kit"],["📖","guide"],
   ["⛶","full"],["🔊","sound"],["🔇","mute"],["⏸️","pause"],["⏸","pause"],["💾","save"],["🕹️","slide"],["🕹","slide"],["🔘","buttons"],["📱","rotate"],
   ["◀","arrowL"],["▶","arrowR"],["▸","arrowR"],["▼","arrowD"],["↑","arrowU"],["↓","arrowD"],["⬡","logo"]];   // v0.69: ALL ours
 const ICON_RE=new RegExp("("+ICON_KEYS.map(k=>k[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
@@ -1473,6 +1486,10 @@ Object.assign(ICONS,{
     c.fillStyle="#6b4424"; c.fillRect(s*0.14,s*0.5,s*0.72,s*0.05); c.fillRect(s*0.14,s*0.7,s*0.72,s*0.05);
     c.strokeStyle="#5a3a1e"; c.lineWidth=s*0.05; c.beginPath(); c.moveTo(s*0.2,s*0.36); c.lineTo(s*0.8,s*0.84); c.stroke();
     icoHex(c,s*0.5,s*0.6,s*0.14,Math.PI/6); icoFS(c,"#f5b83a",s*0.04); icoHex(c,s*0.5,s*0.6,s*0.08,Math.PI/6); c.fillStyle="#8a3fd0"; c.fill(); },
+  guide(c,s){ /* 📖 v0.73 the Field Guide: a purple book with a gold hex on the cover */
+    c.beginPath(); c.rect(s*0.18,s*0.12,s*0.64,s*0.76); icoFS(c,"#8a3fd0",s*0.05); c.fillStyle="#5a2088"; c.fillRect(s*0.18,s*0.12,s*0.1,s*0.76);
+    c.fillStyle="#efe3ff"; c.fillRect(s*0.3,s*0.8,s*0.5,s*0.05);
+    icoHex(c,s*0.55,s*0.44,s*0.16,Math.PI/6); icoFS(c,"#f5b83a",s*0.04); icoHex(c,s*0.55,s*0.44,s*0.08,Math.PI/6); c.fillStyle="#5a2088"; c.fill(); },
   crown(c,s){ c.beginPath(); c.moveTo(s*0.14,s*0.78); c.lineTo(s*0.1,s*0.34); c.lineTo(s*0.32,s*0.52); c.lineTo(s*0.5,s*0.24); c.lineTo(s*0.68,s*0.52); c.lineTo(s*0.9,s*0.34); c.lineTo(s*0.86,s*0.78); c.closePath(); icoFS(c,"#f5b83a",s*0.05);
     c.fillStyle="#c98a1e"; c.fillRect(s*0.15,s*0.68,s*0.7,s*0.08);
     for(const [x,y,r] of [[0.1,0.3,0.06],[0.5,0.2,0.07],[0.9,0.3,0.06],[0.32,0.62,0.05],[0.5,0.62,0.06],[0.68,0.62,0.05]]){ icoHex(c,s*x,s*y,s*r,Math.PI/6); icoFS(c,"#9a46cf",s*0.03); } },
@@ -2009,6 +2026,7 @@ function startBoss(){
   arena.summonT=0.4; arena.bossMax=e.hpMax;              // 🚔 the first squad comes right away
   arena.hadSquad=false; arena.windowSaid=false; arena.side=1;
   arena.cine=SIM?0:TUNE.bossCard;    // 🎬 time stops for the title card
+  if(!SIM){ META.seen=META.seen||{}; if(!META.seen["b:"+def.id]){ META.seen["b:"+def.id]=1; metaSave(); } }   // 📖 v0.73: into the Field Guide
   sfx("bossIn");
   banner("");
   if(!SIM) shake=1;
@@ -3350,6 +3368,83 @@ function glitch(where,e){
   lastGlitch=where+": "+(e&&e.message||e);
   try{ console.error("[HexCap]",where,e); }catch(_){}
 }
+/* ==========================================================
+   📖 v0.73 THE INTRO CARDS + THE FIELD GUIDE (Talon: "for the kids it's like, oh, cool… and then you
+   just shoot whatever's in front of you"). The FIRST time a unit ever walks on screen, time stops and a
+   card shows him: his whole body, his name, one tip in kid words. Tap to keep going. Everyone you've
+   met (and every boss you've fought) goes in the FIELD GUIDE; the rest are "???" until you meet them.
+   ========================================================== */
+const UNIT_TIPS={
+  thug:  "Walks up and punches. HEX him before he gets close!",
+  runner:"FAST! He swings a bat. Hit him early, before he reaches you.",
+  mob:   "Comes in a GANG OF FOUR. One EMBER blast can hit them all!",
+  brute: "Big and TOUGH. Your Hex can't make him flinch. Use your runes!",
+  cop:   "Shoots square bullets. HEX a bullet to swat it right back at him!",
+  shield:"His shield blocks from the FRONT. Get BEHIND him!",
+  gunner:"Shoots a spray of bullets. Duck into a doorway, or swat them back!",
+  sniper:"Shoots from OFF the screen! Watch for the glint and the orange laser.",
+};
+const GUIDE_ORDER=["thug","runner","mob","brute","cop","shield","gunner","sniper"];
+let introCard=null, introClosedAt=0;
+function introCheck(){
+  if(introCard||SIM||dead||paused||shopOpen||sigOpen||titleOpen||(arena&&arena.cine>0)) return;
+  META.seen=META.seen||{};
+  for(const e of enemies){
+    if(e.isBoss||e.hp<=0||!e.def||!e.def.key||META.seen[e.def.key]) continue;
+    const px=e.x-cam; if(px<30||px>VW-30) continue;        // he has to actually be ON screen
+    META.seen[e.def.key]=1; metaSave();
+    let f; try{ f=makeEnemy(e.def,0,-1); }catch(_){ f={def:e.def,hp:1}; }
+    Object.assign(f,{lane:0,flash:0,stun:0,aim:0,atkT:0,fireT:0,bob:0,facing:-1});
+    introCard={def:e.def,e:f,t:0}; sfx("fanfare"); return;
+  }
+}
+function closeIntro(){ if(introCard&&introCard.t>0.6){ introCard=null; introClosedAt=performance.now(); } }
+function wrapText(txt,maxW){ const words=String(txt).split(" "), lines=[]; let cur="";
+  for(const w of words){ const t=cur?cur+" "+w:w; if(ctx.measureText(t).width>maxW&&cur){ lines.push(cur); cur=w; } else cur=t; }
+  if(cur) lines.push(cur); return lines; }
+function drawIntroCard(){
+  const c=introCard; if(!c) return; const d=c.def, a=Math.min(1,c.t*5);
+  ctx.save();                                              // (the canvas is already DPR-scaled after draw())
+  ctx.globalAlpha=a*0.82; ctx.fillStyle="#06070c"; ctx.fillRect(-8,-8,VW+16,VH+16); ctx.globalAlpha=a;
+  const w=Math.min(VW-30,580), h=Math.min(190,VH-40), x=(VW-w)/2, y=Math.max(MOBILE?(HUDH||40)+6:20,VH*0.46-h/2)+(1-a)*30;
+  ctx.fillStyle="#1a1020"; ctx.fillRect(x,y,w,h); ctx.fillStyle="#ff9d3c"; ctx.fillRect(x,y,w,3); ctx.fillRect(x,y+h-3,w,3);
+  // his whole body, walking in place
+  const k=Math.min(2.4,(h-46)/(d.h*1.12)), ax=x+Math.min(110,w*0.2), ay=y+h-14;
+  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(ax,ay,d.w*0.7*k,5,0,0,7); ctx.fill();
+  c.e.bob=c.t*7; const fn=UNIT_ART[d.key];
+  if(fn){ ctx.save(); ctx.translate(ax,ay); ctx.scale(k,k); ctx.lineWidth=Math.max(1.5,d.h*0.045); ctx.lineJoin="round"; try{ fn(ctx,d.w,d.h,artPal(c.e),c.e,""); }catch(_){} ctx.restore(); }
+  // the words
+  const tx=x+Math.min(220,w*0.4), tw=x+w-tx-16;
+  ctx.textAlign="left"; ctx.fillStyle="#ff9d3c"; ctx.font="bold 11px Verdana"; ctx.fillText("NEW ON THE STREET!",tx,y+30);
+  ctx.fillStyle="#fff"; ctx.font="bold "+(w<420?20:26)+"px Verdana"; ctx.fillText(d.name.toUpperCase(),tx,y+60);
+  ctx.fillStyle="#d8d2ec"; ctx.font=(w<420?13:15)+"px Verdana";
+  wrapText(UNIT_TIPS[d.key]||"",tw).slice(0,4).forEach((ln,i)=>ctx.fillText(ln,tx,y+90+i*(w<420?18:21)));
+  if(c.t>0.6){ ctx.globalAlpha=a*(0.55+0.45*Math.sin(c.t*4)); ctx.fillStyle="#8e89a8"; ctx.font="bold 10px Verdana"; ctx.textAlign="center";
+    ctx.fillText("TAP TO KEEP GOING",x+w/2,y+h-12); }
+  ctx.restore();
+}
+/* swallow the tap that closes the card (and the click right after it) so it never fires a spell */
+["pointerdown","keydown","click"].forEach(ev=>addEventListener(ev,e=>{
+  if(introCard){ if(ev!=="click") closeIntro(); e.stopPropagation(); e.preventDefault(); return; }
+  if(ev==="click"&&performance.now()-introClosedAt<350){ e.stopPropagation(); e.preventDefault(); }
+},true));
+/* the FIELD GUIDE */
+function guideCard(pic,name,tip,seen,col){
+  return `<div class="gcard${seen?"":" unseen"}"><div class="gpic">${pic}</div><div class="gtx"><b style="color:${seen?col:"#5d5970"}">${seen?name:"? ? ?"}</b><br><span>${seen?tip:"not met yet — keep pushing up the street"}</span></div></div>`;
+}
+function openGuide(){
+  META.seen=META.seen||{};
+  const units=GUIDE_ORDER.map(k=>{ const d=ENEMIES[k], seen=!!META.seen[k];
+    return guideCard(portraitHTML(d,false,58),d.name,UNIT_TIPS[k],seen,"#ff9d3c"); }).join("");
+  const bosses=BOSSES.map((b,i)=>{ const d=bossDef(9,i), seen=!!META.seen["b:"+b.id];
+    return guideCard(portraitHTML(d,true,58),b.name,b.tell,seen,"#ff6b8b"); }).join("");
+  const n=GUIDE_ORDER.filter(k=>META.seen[k]).length+BOSSES.filter(b=>META.seen["b:"+b.id]).length;
+  document.getElementById("guideBody").innerHTML=
+    `<div class="ghd">THE SQUARE GANG <span>· ${n} / ${GUIDE_ORDER.length+BOSSES.length} met</span></div><div class="ggrid">${units}</div>`+
+    `<div class="ghd">THE BOSSES</div><div class="ggrid">${bosses}</div>`;
+  document.getElementById("guide").style.display="flex";
+}
+function closeGuide(){ document.getElementById("guide").style.display="none"; }
 function frame(now){
   requestAnimationFrame(frame);                       // booked first: nothing can stop the loop
   const dt=Math.min(0.05,(now-last)/1000); last=now;
@@ -3362,12 +3457,13 @@ function frame(now){
          rattled for the entire card and the name was unreadable. Let the street
          settle while the card holds. (Talon, 2026-11-11.) */
       shake=Math.max(0,shake-dt*2.2);
-    } else if(!dead&&!paused&&!shopOpen&&!sigOpen&&!titleOpen&&!rotNeeded) step(dt);   // sideways or nothing
+    } else if(introCard){ introCard.t+=dt; shake=Math.max(0,shake-dt*2.2); }            // 📖 v0.73: time stops for the intro card
+    else if(!dead&&!paused&&!shopOpen&&!sigOpen&&!titleOpen&&!rotNeeded){ step(dt); introCheck(); }   // sideways or nothing
   }catch(e){ glitch("step",e); }
-  try{ draw(); }catch(e){ glitch("draw",e); }
+  try{ draw(); if(introCard) drawIntroCard(); }catch(e){ glitch("draw",e); }
   /* 🙈 v0.22: menus get the whole screen. PAUSE is the exception: the button-size
      control lives there, so the pads stay as a faded, untouchable preview. */
-  const menu=!!(dead||shopOpen||sigOpen||titleOpen), pz=!!paused&&!menu;
+  const menu=!!(dead||shopOpen||sigOpen||titleOpen||introCard), pz=!!paused&&!menu;   // 📖 v0.73: the intro card gets the whole screen too
   /* 📏 v0.27 — the phone HUD wraps to TWO rows; measure it instead of guessing, so
      panels and the boss bar always start below it. */
   if(document.body.classList.contains("mobile")){ const hh=document.getElementById("hud").offsetHeight;
@@ -5551,6 +5647,8 @@ function renderSig(){
 }
 document.getElementById("sigBtn").onclick=()=>{ if(sigOpen) closeSig(); else openSig(false); };
 document.getElementById("toSig").onclick=()=>openSig(true);
+["tGuide","pzGuide"].forEach(id=>document.getElementById(id).onclick=openGuide);   // 📖 v0.73
+document.getElementById("guideBack").onclick=closeGuide;
 document.getElementById("sigClose").onclick=closeSig;
 document.getElementById("sigWipe").onclick=()=>{
   META={sigils:0,deepest:1,up:{}}; metaSave(); clearSave(); renderSig(); hud();   // v0.47: "all progress" includes a saved run
