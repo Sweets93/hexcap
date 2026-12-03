@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.71 — Balance</title>
+<title>HexCap v0.72 — Checkpoints</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -310,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.71 — BALANCE</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.72 — CHECKPOINTS</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -399,7 +399,8 @@
           <button class="btn" id="tNew" style="min-width:150px">▶ NEW RUN</button>
           <button class="btn" id="tSig" style="min-width:150px;background:#c08bff">🔮 SIGILS</button></div>
         <div id="tStarts" style="display:none;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-width:560px"></div>
-      </div></div>
+      </div>
+      <div id="credits" style="margin-top:12px;font-size:10px;letter-spacing:2px;color:#6f6b85">A GAME BY <b style="color:#c08bff">TALON</b> &nbsp;·&nbsp; BUILT WITH CLAUDE &nbsp;·&nbsp; PLAYTESTED BY THE KIDS</div></div>
     <div class="panel" id="sig">
       <h2>🔮 SIGILS</h2>
       <div id="sigHead"></div>
@@ -884,6 +885,12 @@ const SIGILS=[
   /* 💀 v0.49 — Talon: late game you want to "spam that huge heavy hitter… and just melt people" */
   {id:"quickcast",tier:2,icon:"💀",name:"Quickcast",max:1,cost:[150],
    step:"DOOM fires instantly — no wind-up"},
+  /* 🎒 v0.72 (Talon's idea): THE SUPPLY KIT — "spend your sigils and get a starting kit that you can upgrade".
+     A crate waiting at every CHECKPOINT start (not block 1: your 2 Embers + Deep Coffers still cover that).
+     Each level is sized for the next checkpoint and opens when you REACH it; a big kit works at 31 too. */
+  {id:"kit",     tier:2,icon:"🎒",name:"Supply Kit",max:0, costFn:lv=>Math.round(24*Math.pow(lv+1,1.55)), gateFn:lv=>31+30*lv,
+   step:"a crate waiting at every CHECKPOINT start (31 · 61 · 91…) — a bigger one each time you reach the next checkpoint",
+   now:lv=>`${kitText(lv)} → ${kitText(lv+1)}`},
   {id:"secondwind",tier:2,icon:"⏳",name:"Second Wind",max:1,cost:[260],
    step:"once per run the blow that should kill you doesn't — you come back on 2 hearts and everything near you reels"},
 
@@ -951,6 +958,15 @@ const TIERS=[
 ];
 function sigPrice(s,lv){ return s.max===0 ? s.costFn(lv) : s.cost[lv]; }
 function sigMaxed(s,lv){ return s.max!==0 && lv>=s.max; }
+/* 🎒 v0.72: a sigil can also be gated PER LEVEL by depth (the Supply Kit: the 61 kit needs you to have reached 61) */
+function sigDeepest(){ return (SIM&&SIMM)?SIMM.deepest:META.deepest; }
+function sigGate(s,lv){ return s.gateFn?s.gateFn(lv):0; }
+function sigGateOK(s,lv){ return sigDeepest()>=sigGate(s,lv); }
+/* the kit for level L is sized for checkpoint 31+30(L−1): about what the WALK there would have left you with.
+   (Bot Lab: a fresh career reaching 31 arrives on foot with ~480 Embers; with this kit a checkpoint start does as
+   well as walking there — dies ~33–40 vs ~38 — and saves ~20 minutes. A kit 1/5 this size died inside block 32.) */
+function kitFor(L){ if(L<=0) return {e:0,d:0,g:0}; const S=31+30*(L-1); return {e:S*8,d:Math.floor(S/10),g:S*25}; }
+function kitText(L){ const k=kitFor(L); return L?`🔥${k.e} · 💀${k.d} · ${k.g} gold`:"nothing"; }
 
 let META={sigils:0,deepest:1,up:{}};
 function metaLoad(){
@@ -1294,7 +1310,7 @@ const ICONS={
       for(let i=0;i<=40;i++){ const t=i/40*Math.PI*2, d=1+Math.sin(t)*Math.sin(t), x=s*0.5+s*0.26*Math.cos(t)/d, y=s*0.5+s*0.26*Math.sin(t)*Math.cos(t)/d; i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); } },
 };
 const ICON_KEYS=[["❤️","heart"],["❤","heart"],["🖤","heartE"],["🧪","potion"],["🩹","mend"],["🔮","sigil"],["⏳","wind"],["✦","hex"],["🔥","ember"],
-  ["❄️","frost"],["❄","frost"],["💀","doom"],["🔒","lock"],["◆","tier"],["🚪","door"],["⚠️","warn"],["⚠","warn"],["✨","glow"],["😭","cry"],["💫","stun"],["💨","charge"],["❓","search"],["⛏","deep"],["♾️","inf"],["♾","inf"],["🏆","crown"],["🛡️","guard"],["🛡","guard"],["🎯","aimOpen"],
+  ["❄️","frost"],["❄","frost"],["💀","doom"],["🔒","lock"],["◆","tier"],["🚪","door"],["⚠️","warn"],["⚠","warn"],["✨","glow"],["😭","cry"],["💫","stun"],["💨","charge"],["❓","search"],["⛏","deep"],["♾️","inf"],["♾","inf"],["🏆","crown"],["🛡️","guard"],["🛡","guard"],["🎯","aimOpen"],["🎒","sig_kit"],
   ["⛶","full"],["🔊","sound"],["🔇","mute"],["⏸️","pause"],["⏸","pause"],["💾","save"],["🕹️","slide"],["🕹","slide"],["🔘","buttons"],["📱","rotate"],
   ["◀","arrowL"],["▶","arrowR"],["▸","arrowR"],["▼","arrowD"],["↑","arrowU"],["↓","arrowD"],["⬡","logo"]];   // v0.69: ALL ours
 const ICON_RE=new RegExp("("+ICON_KEYS.map(k=>k[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
@@ -1450,6 +1466,13 @@ Object.assign(ICONS,{
   aimOpen(c,s){ c.lineWidth=s*0.08; c.strokeStyle=ICO_OL; c.beginPath(); c.arc(s*0.5,s*0.5,s*0.32,0,7); c.stroke(); c.lineWidth=s*0.05; c.strokeStyle="#5ec27a"; c.stroke();   // the guard is DOWN: hit him (boss bar 🎯)
     c.strokeStyle="#5ec27a"; c.lineWidth=s*0.06; c.lineCap="round"; for(const [a,b,d,e] of [[0.5,0.06,0.5,0.24],[0.5,0.76,0.5,0.94],[0.06,0.5,0.24,0.5],[0.76,0.5,0.94,0.5]]){ c.beginPath(); c.moveTo(s*a,s*b); c.lineTo(s*d,s*e); c.stroke(); }
     c.beginPath(); c.rect(s*0.42,s*0.42,s*0.16,s*0.16); icoFS(c,"#ff9d3c",s*0.035); },
+  sig_kit(c,s){ /* 🎒 v0.72 THE SUPPLY KIT: a wooden crate with a purple hex seal, an Ember and a Doom peeking out */
+    icoHex(c,s*0.36,s*0.22,s*0.12,Math.PI/6); icoFS(c,"#ff8c1a",s*0.035); icoHex(c,s*0.36,s*0.22,s*0.06,Math.PI/6); c.fillStyle="#ffe07a"; c.fill();
+    icoHex(c,s*0.62,s*0.2,s*0.12,Math.PI/6); icoFS(c,"#8a3fd0",s*0.035); c.beginPath(); c.arc(s*0.62,s*0.19,s*0.055,0,7); c.fillStyle="#f1e9ff"; c.fill();
+    c.beginPath(); c.rect(s*0.14,s*0.32,s*0.72,s*0.56); icoFS(c,"#8a5a34",s*0.05);
+    c.fillStyle="#6b4424"; c.fillRect(s*0.14,s*0.5,s*0.72,s*0.05); c.fillRect(s*0.14,s*0.7,s*0.72,s*0.05);
+    c.strokeStyle="#5a3a1e"; c.lineWidth=s*0.05; c.beginPath(); c.moveTo(s*0.2,s*0.36); c.lineTo(s*0.8,s*0.84); c.stroke();
+    icoHex(c,s*0.5,s*0.6,s*0.14,Math.PI/6); icoFS(c,"#f5b83a",s*0.04); icoHex(c,s*0.5,s*0.6,s*0.08,Math.PI/6); c.fillStyle="#8a3fd0"; c.fill(); },
   crown(c,s){ c.beginPath(); c.moveTo(s*0.14,s*0.78); c.lineTo(s*0.1,s*0.34); c.lineTo(s*0.32,s*0.52); c.lineTo(s*0.5,s*0.24); c.lineTo(s*0.68,s*0.52); c.lineTo(s*0.9,s*0.34); c.lineTo(s*0.86,s*0.78); c.closePath(); icoFS(c,"#f5b83a",s*0.05);
     c.fillStyle="#c98a1e"; c.fillRect(s*0.15,s*0.68,s*0.7,s*0.08);
     for(const [x,y,r] of [[0.1,0.3,0.06],[0.5,0.2,0.07],[0.9,0.3,0.06],[0.32,0.62,0.05],[0.5,0.62,0.06],[0.68,0.62,0.05]]){ icoHex(c,s*x,s*y,s*r,Math.PI/6); icoFS(c,"#9a46cf",s*0.03); } },
@@ -5097,7 +5120,7 @@ for(const p of POLICIES){
   const def=["quickstep","draught","ward","quaff","threshold"];
   p.order=p.order.filter(id=>!def.includes(id)).concat(def);
 }
-for(const p of POLICIES) p.order=p.order.concat(["robes","swift","quickcast"]);   // 🤖 v0.71: the v0.49 sigils, finally
+for(const p of POLICIES) p.order=p.order.concat(["robes","swift","quickcast","kit"]);   // 🎒 v0.72: the Supply Kit   // 🤖 v0.71: the v0.49 sigils, finally
 for(const p of POLICIES) p.order=p.order.concat(["kindling","conduction","malice","hexpower","deephex","deepcoffer"]);
 
 /* the bot's between-run shopping trip: greedy down its own priority list,
@@ -5111,6 +5134,7 @@ function spendSigils(pol){
       const lv=SIMM.up[id]|0; if(sigMaxed(s,lv)) continue;
       if(SIMM.deepest<TIERS[s.tier].gate) continue;      // gate not reached
       if(!sigReqMet(s,SIMM.up)) continue;                 // 🔗 v0.24 prerequisite not met
+      if(!sigGateOK(s,lv)) continue;                      // 🎒 v0.72 depth gate per level
       const price=sigPrice(s,lv);
       if(SIMM.sigils<price) continue;
       SIMM.sigils-=price; SIMM.up[id]=lv+1; bought=true;
@@ -5494,7 +5518,8 @@ function renderSig(){
       const lv=META.up[s.id]|0, maxed=sigMaxed(s,lv), inf=s.max===0;
       const price=maxed?0:sigPrice(s,lv);
       const reqOk=sigReqMet(s,META.up);                     // 🔗 v0.24 prerequisites
-      const afford=open&&reqOk&&!maxed&&META.sigils>=price;
+      const gateOK=sigGateOK(s,lv), gateAt=sigGate(s,lv);           // 🎒 v0.72
+      const afford=open&&reqOk&&gateOK&&!maxed&&META.sigils>=price;
       return `<div class="sig ${!open?'locked':''} ${maxed?'maxed':''}">
         <div class="st"><span>${ICONS["sig_"+s.id]?'<i class="ic ic-sig_'+s.id+'"></i>':(s.icon==="🪙"?'<i class="cn"></i>':s.icon)} ${open?s.name:"? ? ?"}</span>
           <span class="lv">${inf?("♾️ LV "+lv):(maxed?"MAX":lv+"/"+s.max)}</span></div>
@@ -5504,7 +5529,7 @@ function renderSig(){
             : ` <span style="color:#c08bff">(${s.now(lv)})</span>`):"")
           +(s.req&&!maxed?` <span style="color:${reqOk?'#5ec27a':'#ff9f68'}">· needs ${sigReqName(s)}</span>`:"")):"locked"}</div>
         <button data-sig="${s.id}" ${afford?"":"disabled"}>
-          ${maxed?"COMPLETE":(!open?"REACH BLOCK "+t.gate:(!reqOk?"NEEDS "+sigReqName(s).toUpperCase():"CARVE — 🔮"+price))}</button></div>`;
+          ${maxed?"COMPLETE":(!open?"REACH BLOCK "+t.gate:(!reqOk?"NEEDS "+sigReqName(s).toUpperCase():(!gateOK?"REACH BLOCK "+gateAt:"CARVE — 🔮"+price)))}</button></div>`;
     }).join("");
     return `<div class="tier ${open?'':'locked'}">
       <div class="tierHd">${open?"◆":"🔒"} TIER ${ti+1} — ${t.name}
@@ -5517,6 +5542,7 @@ function renderSig(){
       const s=SIGILS.find(x=>x.id===b.dataset.sig);
       const lv=META.up[s.id]|0; if(sigMaxed(s,lv)) return;
       if(!sigReqMet(s,META.up)) return;
+      if(!sigGateOK(s,lv)) return;                          // 🎒 v0.72
       const price=sigPrice(s,lv); if(META.sigils<price) return;
       META.sigils-=price; META.up[s.id]=lv+1; metaSave();
       renderSig(); hud();
@@ -5604,14 +5630,18 @@ function startNewRun(startAt){
      No extra gear: your SIGILS are what make a late start survivable. Sigils only count for
      blocks PAST the start (the run is "pre-paid" up to it), so it can't be farmed. */
   const b=startAt|0;
-  if(b>1&&b<=META.deepest){
+  if(b>1&&b<=sigDeepest()){                        // v0.72: the bots (SIMMeta) can start at checkpoints too
     blockIdx=b-1; const x=blockIdx*TUNE.blockLen+40; P.x=P.maxX=lastX=x; cam=Math.max(0,x-VW*0.42);
     RUN.banked=sigilsFor(b); RUN.startAt=b;
-    banner("BLOCK "+b+" — A LATE START");
+    const L=upg("kit"), k=kitFor(L);                    // 🎒 v0.72: THE SUPPLY KIT
+    if(L>0){ P.runes.ember=(P.runes.ember||0)+k.e; if(runeUnlocked("doom")) P.runes.doom=(P.runes.doom||0)+k.d; P.coin+=k.g;
+      if(!SIM) floats.push({x:P.x,y:GROUND-110,txt:"🎒 SUPPLY KIT: 🔥"+k.e+(runeUnlocked("doom")?" 💀"+k.d:"")+" +"+k.g+" gold",col:"#ffd166",t:3.2,vy:-10,big:true}); }
+    banner("BLOCK "+b+" — "+(L>0?"A CHECKPOINT START":"A LATE START"));
   }
   hideTitle(); hud();
 }
-function startChoices(){ const out=[]; for(let b=11;b<=META.deepest;b+=10) out.push(b); return out; }
+/* 🏁 v0.72 (Talon): CHECKPOINTS after each full boss cycle — 31 · 61 · 91… (you've beaten all three; start past them) */
+function startChoices(){ const out=[]; for(let b=31;b<=META.deepest;b+=30) out.push(b); return out; }
 function continueRun(){
   const r=loadSave(); if(!r){ startNewRun(); return; }
   reset(); DOOR_RESTORE=r.doors||null; RUN.live=true; RUN.banked=r.banked|0; RUN.paid=r.paid|0;
@@ -5640,7 +5670,10 @@ function showTitle(){
   const ch=startChoices(), row=document.getElementById("tStarts");
   row.style.display=ch.length?"flex":"none";
   row.innerHTML=ch.length?`<span style="color:#8e89a8;font-size:12px;margin-right:4px">or start at block</span>`+
-    ch.map(b=>`<button class="btn tStart" data-b="${b}" style="padding:5px 10px;font-size:12px;min-width:0">${b}</button>`).join(""):"";
+    ch.map(b=>`<button class="btn tStart" data-b="${b}" style="padding:5px 10px;font-size:12px;min-width:0">${b}</button>`).join("")+
+    `<div style="flex-basis:100%;text-align:center;font-size:11px;margin-top:3px;color:${(META.up.kit|0)?"#ffd166":"#ff9f68"}">${(META.up.kit|0)
+      ?"🎒 Supply Kit Lv"+(META.up.kit|0)+" waits at the checkpoint: "+kitText(META.up.kit|0)
+      :"⚠️ no Supply Kit yet — a checkpoint start is near-empty-handed (carve one in SIGILS)"}</div>`:"";   // 🎒 v0.72
   row.querySelectorAll(".tStart").forEach(btn=>btn.onclick=()=>armOrStart(btn,+btn.dataset.b));
   document.getElementById("titleStats").innerHTML=
     `🔮 <b>${META.sigils}</b> sigils &nbsp;·&nbsp; deepest block <b>${META.deepest}</b> &nbsp;·&nbsp; best <b>${best}m</b>`;
