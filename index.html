@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.69 — All Ours</title>
+<title>HexCap v0.70 — Corrections</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -140,7 +140,7 @@
   body.mobile #padR{right:max(10px,env(safe-area-inset-right));display:grid;
     grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:6px}
   body.mobile #padR #padArms{display:contents}
-  body.mobile #padR #padArms button{width:100%;height:100%;font-size:15px}
+  body.mobile #padR #padArms button{width:100%;height:100%;font-size:15px;white-space:nowrap;letter-spacing:-0.5px}   /* v0.70: a count never wraps */
   /* 🔮 v0.26 — Talon's layout: HEX + POTION across the top; the runes climb the
      left side in the order you earn them — EMBER (bottom), LANCE, DOOM (top corner).
         💀  ✦  🧪
@@ -310,14 +310,14 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.69 — ALL OURS</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.70 — CORRECTIONS</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
     <div class="stat" id="sDist2" style="color:#8b85ff;letter-spacing:1px"></div>
     <div class="stat">BLOCK <b id="sBlock">1</b></div>
     <div class="stat">DIST <b id="sDist">0</b>m</div>
-    <div class="stat">BEST <b id="sBest">0</b>m</div>
+    <div class="stat" id="statBest">BEST <b id="sBest">0</b>m</div>
     <div class="stat"><i class="cn" id="coinIcon"></i> <b id="sCoin">0</b></div>
     <div class="stat">NEXT DOOR <b id="sVend">3</b> blk</div>
     <div class="stat" style="color:#ff9f68">TOUGH <b id="sTough">×1.0</b></div>
@@ -1214,7 +1214,7 @@ const ICONS={
   heart(c,s){ icoHeartPath(c,s*0.08,s*0.14,s*0.84,s*0.72); icoFS(c,"#f5b83a",s*0.05);
     icoHeartPath(c,s*0.17,s*0.22,s*0.66,s*0.56); c.fillStyle="#e8455f"; c.fill();
     c.fillStyle="#ff8a9b"; c.fillRect(s*0.24,s*0.27,s*0.12,s*0.08);
-    icoHex(c,s*0.5,s*0.45,s*0.11,Math.PI/6); icoFS(c,"#9a46cf",s*0.035); },
+    icoHex(c,s*0.5,s*0.46,s*0.17,Math.PI/6); icoFS(c,"#9a46cf",s*0.03); icoHex(c,s*0.47,s*0.43,s*0.06,Math.PI/6); c.fillStyle="#d7a6ff"; c.fill(); },   // v0.70: a hex you can see
   heartE(c,s){ icoHeartPath(c,s*0.08,s*0.14,s*0.84,s*0.72); c.fillStyle="#241a33"; c.fill(); c.lineWidth=s*0.07; c.strokeStyle="#7a3fb0"; c.stroke(); },
   potion(c,s){ c.beginPath(); c.arc(s*0.5,s*0.62,s*0.3,0,7); icoFS(c,"#d8c8f0",s*0.05);
     c.save(); c.beginPath(); c.arc(s*0.5,s*0.62,s*0.27,0,7); c.clip(); c.fillStyle="#e23c55"; c.fillRect(0,s*0.58,s,s); c.fillStyle="#ff7286"; c.fillRect(s*0.25,s*0.6,s*0.5,s*0.05); c.restore();
@@ -1235,9 +1235,13 @@ const ICONS={
     c.beginPath(); c.moveTo(s*0.33,s*0.76); c.lineTo(s*0.67,s*0.76); c.lineTo(s*0.5,s*0.6); c.closePath(); c.fill();
     c.strokeStyle="#c66bff"; c.lineWidth=s*0.035; c.beginPath(); c.moveTo(s*0.3,s*0.22); c.lineTo(s*0.48,s*0.5); c.lineTo(s*0.3,s*0.78); c.moveTo(s*0.7,s*0.22); c.lineTo(s*0.52,s*0.5); c.lineTo(s*0.7,s*0.78); c.stroke();
     for(const y of [0.13,0.87]){ c.beginPath(); c.moveTo(s*0.2,s*y); c.lineTo(s*0.26,s*y-s*0.07); c.lineTo(s*0.74,s*y-s*0.07); c.lineTo(s*0.8,s*y); c.lineTo(s*0.74,s*y+s*0.07); c.lineTo(s*0.26,s*y+s*0.07); c.closePath(); icoFS(c,"#f5b83a",s*0.045); } },
-  hex(c,s){ c.strokeStyle="#b47ae8"; c.lineWidth=s*0.09; c.lineCap="round"; c.beginPath(); c.moveTo(s*0.5,s*0.42); c.bezierCurveTo(s*0.7,s*0.3,s*0.6,s*0.12,s*0.8,s*0.1); c.stroke();
-    icoHex(c,s*0.42,s*0.6,s*0.3,Math.PI/6); icoFS(c,"#8a3fd0",s*0.05);
-    icoHex(c,s*0.42,s*0.6,s*0.17,Math.PI/6); c.fillStyle="#b878f0"; c.fill(); c.fillStyle="#efdcff"; c.fillRect(s*0.33,s*0.5,s*0.08,s*0.06); },
+  hex(c,s){ /* v0.70 (Talon: "looks like a little purple bomb") — a glowing CURSE-hex: spiral inside, wisps around */
+    c.save(); c.shadowColor="#c66bff"; c.shadowBlur=s*0.16; icoHex(c,s*0.5,s*0.52,s*0.34,Math.PI/6); icoFS(c,"#8a3fd0",s*0.05); c.restore();
+    icoHex(c,s*0.5,s*0.52,s*0.24,Math.PI/6); c.fillStyle="#3c1466"; c.fill();
+    c.strokeStyle="#e3c6ff"; c.lineWidth=s*0.05; c.lineCap="round"; c.beginPath();
+    for(let i=0;i<=36;i++){ const t=i/36*Math.PI*3.2, r=s*(0.02+0.055*t/Math.PI); const x=s*0.5+Math.cos(t)*r, y=s*0.52+Math.sin(t)*r; i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke();
+    c.strokeStyle="#c08bff"; c.lineWidth=s*0.045;
+    for(const [a1,rr] of [[-2.2,0.44],[-0.5,0.45],[1.6,0.44]]){ c.beginPath(); c.arc(s*0.5,s*0.52,s*rr,a1,a1+0.55); c.stroke(); } },
   ember(c,s){ icoHex(c,s*0.5,s*0.52,s*0.42,Math.PI/6); icoFS(c,"#ff7a1f",s*0.05); icoHex(c,s*0.5,s*0.52,s*0.33,Math.PI/6); c.fillStyle="#7a1f10"; c.fill();
     const fl=(k,col)=>{ c.beginPath(); c.moveTo(s*0.5,s*(0.2+0.1*k)); c.bezierCurveTo(s*(0.72-0.05*k),s*0.42,s*(0.7-0.06*k),s*0.74,s*0.5,s*0.76); c.bezierCurveTo(s*(0.3+0.06*k),s*0.74,s*(0.27+0.05*k),s*0.5,s*0.42,s*(0.4+0.06*k)); c.closePath(); c.fillStyle=col; c.fill(); };
     fl(0,"#ff8c1a"); fl(1.4,"#ffcf3a"); fl(2.6,"#fff3b0"); },
@@ -1319,7 +1323,7 @@ function drawRich(txt,x,y,align){
 /* the DOM: one CSS class per icon, and a watcher that swaps emoji keys for our icons */
 function iconStyles(){
   if(typeof document==="undefined"||document.getElementById("icoCSS")) return;
-  let css=".ic{display:inline-block;width:1.22em;height:1.22em;vertical-align:-0.24em;background:center/contain no-repeat}"+"#sHP .ic{width:1.6em;height:1.6em;vertical-align:-0.42em;margin:0 -1px}"+".st [class*=ic-sig_]{width:1.7em;height:1.7em;vertical-align:-0.5em;margin-right:3px}"+"#slideHint .ic{opacity:.45;filter:grayscale(1)}";   // v0.69: the slide hint stays a faint watermark   // v0.67: sigil icons a size up   // the hearts are the one you read mid-fight
+  let css=".ic{display:inline-block;width:1.22em;height:1.22em;vertical-align:-0.24em;background:center/contain no-repeat}"+"#sHP .ic{width:1.6em;height:1.6em;vertical-align:-0.42em;margin:0 -1px}"+".st [class*=ic-sig_]{width:1.7em;height:1.7em;vertical-align:-0.5em;margin-right:3px}"+"#slideHint .ic{opacity:.45;filter:grayscale(1)}"+"body.mobile #statBest{display:none}"+"#sHP.many .ic{width:1.3em;height:1.3em;vertical-align:-0.3em;margin:0 -1.5px}";   // v0.70: the HUD row fits   // v0.69: the slide hint stays a faint watermark   // v0.67: sigil icons a size up   // the hearts are the one you read mid-fight
   for(const n in ICONS){ const oc=iconCanvas(n); if(oc) css+=".ic-"+n+"{background-image:url("+oc.toDataURL("image/png")+")}"; }
   const st=document.createElement("style"); st.id="icoCSS"; st.textContent=css; document.head.appendChild(st);
 }
@@ -1850,7 +1854,8 @@ function openShop(d){
 function closeShop(){
   shopOpen=false; if(shopDoor) shopDoor.spent=true; shopDoor=null;
   document.getElementById("shop").style.display="none";
-  P.x+=70; if(P.x>P.maxX) P.maxX=P.x; hud();
+  if(!arena.pending){ P.x+=70; if(P.x>P.maxX) P.maxX=P.x; }   // v0.70 (Talon): on a boss block you step out AT the door; the wall drops when YOU walk to the line
+  hud();
 }
 function renderShop(){
   document.getElementById("shopCoin").textContent=P.coin;
@@ -3589,10 +3594,12 @@ function drawFx(){
         ctx.strokeStyle="#2a0d06"; ctx.lineWidth=1.2; ctx.strokeRect(-sz/2,-sz/2,sz,sz); ctx.restore(); }
     } else if(h.kind==="doom"){                 // 💀 DOOM: the skull EXPLODES, growing inside its hexagon
       const r=16+36*Math.sqrt(k), ring=24+84*k;                     // v0.61: bigger
-      ctx.globalAlpha=0.5*a; hexPath(ctx,x,y,ring); ctx.strokeStyle="#7a2fd0"; ctx.lineWidth=6*a+1; ctx.stroke();
-      ctx.globalAlpha=0.22*a; ctx.fillStyle="#3a1066"; ctx.fill();
-      if(k<0.25){ ctx.globalAlpha=0.8*(1-k/0.25); hexPath(ctx,x,y,r*0.9); ctx.fillStyle="#f3e3ff"; ctx.fill(); }
-      ctx.restore(); ctx.save(); drawHexSkull(ctx,x,y,r,Math.min(1,a*1.4));
+      /* v0.70 (Talon: "it does block a lot… can't tell if the unit is dead") — see-through, and the skull
+         RISES off the body as it fades, so you watch him drop underneath it */
+      ctx.globalAlpha=0.45*a; hexPath(ctx,x,y,ring); ctx.strokeStyle="#7a2fd0"; ctx.lineWidth=5*a+1; ctx.stroke();
+      ctx.globalAlpha=0.08*a; ctx.fillStyle="#3a1066"; ctx.fill();
+      if(k<0.14){ ctx.globalAlpha=0.4*(1-k/0.14); hexPath(ctx,x,y,r*0.8); ctx.fillStyle="#f3e3ff"; ctx.fill(); }
+      ctx.restore(); ctx.save(); drawHexSkull(ctx,x,y-46*k,r*0.85,Math.min(0.55,a*0.8));
     }
     ctx.restore();
   }
@@ -4139,7 +4146,7 @@ function killed(e,src){
     downs.push({def:e.def,isBoss:!!e.isBoss,x:e.x,facing:e.facing,lane:e.lane||0,bob:e.bob||0,flash:0,stun:0,
                 shieldHp:0,aim:0,atkT:0,downT:0,hadShield:(e.shieldHp||0)>0});
   const dz=e._doomHit?0.3:0;                                       // 💀 v0.61: after a Doom, the skull gets the moment first
-  floats.push({x:e.x,y:GROUND-e.def.h-6,txt:"😭",col:"#fff",t:0.95,vy:-54,big:true,delay:dz});
+  floats.push({x:e.x,y:GROUND-e.def.h-6,txt:"😭",col:"#fff",t:0.95,vy:-54,big:true,fs:34,delay:dz});   // v0.70: bigger
   flyCoins(e.x,GROUND-e.def.h*0.6,c,dz+0.12);                     // 💸 v0.61: no "+12" — the coins fly to your counter
   if(Math.random()<runeDropPct()/100){
     const w=(Math.random()<0.78||!runeUnlocked("lance"))?"ember":"lance";   // 🔓 v0.26
@@ -4286,6 +4293,7 @@ function hud(){
   g("sHP","❤️".repeat(Math.max(0,P.hp))+"🖤".repeat(Math.max(0,maxHP()-Math.max(0,P.hp)))
           +(P.wind?" ⏳":""));
   g("sSig",META.sigils); g("sDeep",META.deepest);
+  { const h=document.getElementById("sHP"); if(h) h.classList.toggle("many",maxHP()>5); }   // v0.70: 6+ hearts draw tighter
   g("sTough","×"+toughHP(blockIdx).toFixed(1));
   g("sDist2",districtFor(blockIdx).name);
   g("rLance",runeUnlocked("lance")?"dmg "+ARMS.lance.dmg+" · pierce "+lancePierce():"🔒 block "+TUNE.lanceUnlock);
@@ -4302,13 +4310,14 @@ function hud(){
     const b=document.getElementById("p"+w[0].toUpperCase()+w.slice(1));
     if(!b) return;
     const open=runeUnlocked(w);
-    { const v=open?ARMS[w].icon+(w==="hex"?"":" "+pm[w]):"🔒"; if(b.dataset.v!==v){ b.dataset.v=v; b.textContent=v; } }
+    { const v=open?ARMS[w].icon+(w==="hex"?"":" "+pm[w]):"🔒"; if(b.dataset.v!==v){ b.dataset.v=v; b.textContent=v;
+        const n=String(pm[w]).length; b.style.fontSize=(w=="hex"||n<3)?"":(n>=4?"10px":"12px"); } }   // v0.70: big counts shrink, never wrap
     if(w==="ember") b.dataset.label=ARMS.ember.label;
     b.classList.toggle("sel",P.sel===w);
     b.style.opacity=!open?.3:((w!=="hex"&&(P.runes[w]||0)<=0)?.4:1);
   });
   const pp=document.getElementById("pPot");
-  if(pp){ const v="🧪 "+P.pots; if(pp.dataset.v!==v){ pp.dataset.v=v; pp.textContent=v; } pp.style.opacity=P.pots<=0?.4:1; }
+  if(pp){ const v="🧪 "+P.pots; if(pp.dataset.v!==v){ pp.dataset.v=v; pp.textContent=v; pp.style.fontSize=String(P.pots).length>=3?"12px":""; } pp.style.opacity=P.pots<=0?.4:1; }
   const cc=document.getElementById("castCd");
   if(cc){ const cd=ARMS[P.sel].cd;
           cc.style.height=(cd>0?Math.max(0,Math.min(1,P.cd/cd))*100:0)+"%"; }
@@ -4846,7 +4855,7 @@ function draw(){
   for(const f of floats){
     if(f.delay>0) continue;
     ctx.globalAlpha=Math.max(0,Math.min(1,f.t*1.6));
-    ctx.font=f.big?"20px serif":"bold 13px Verdana"; ctx.textAlign="center";
+    ctx.font=f.fs?f.fs+"px serif":(f.big?"20px serif":"bold 13px Verdana"); ctx.textAlign="center";
     if(f.coin){ coinTag(f.x-cam,f.y,f.txt,ctx.font,f.col); continue; }
     ctx.fillStyle=f.col; drawRich(f.txt,f.x-cam,f.y);                // 🎨 v0.66: our icons inline
   }
