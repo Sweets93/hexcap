@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HexCap">
-<title>HexCap v0.70 — Corrections</title>
+<title>HexCap v0.71 — Balance</title>
 <style>
   /* 🖐️ NO TEXT SELECTION ANYWHERE. Holding a control was popping up
      "Copy / Search Google" on mobile — a button that argues with you is not a
@@ -310,7 +310,7 @@
 <body>
 <div id="wrap">
 
-  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.70 — CORRECTIONS</span></h1>
+  <h1>HEX<span>CAP</span> &nbsp;<span style="font-size:11px;color:#6f6b85;letter-spacing:1px">v0.71 — BALANCE</span></h1>
   <div class="sub">Every 5 blocks from 10, the street seals behind you. Three doorways, one boss, no way around it.</div>
 
   <div id="hud">
@@ -606,6 +606,7 @@ const TUNE = {
   bossFrom:10, bossEvery:10, bossHpMult:1, summonEvery:5.5, kiteNear:185,
   bossSwing:1.15, arenaWide:820, bossGrace:1.4, bossCard:2.4,
   bossSigils:5,     // 🔮 v0.47: the bonus a boss drops ON TOP of banking the run's sigils
+  bossCoinCap:10,   // ⚖️ v0.71 (Talon chose C): boss GOLD stops growing after this block — it was buying 100+ Dooms a boss deep in
   /* 🧟 v0.25 boss tricks — every number a slider */
   bossGuard:0.25, bossWindowMult:1.5, breachStunMult:2,
   /* v0.26: Breacher slowed "a teeny bit" (Talon nearly got caught WITH Quickstep):
@@ -759,7 +760,7 @@ function bossDef(b,baseIdx){
     stagger:rank.unflinch?0:0.25, col:base.col, face:base.face,
     shield:rank.shield>0, shieldAmt:Math.round(rank.shield*depth),
     ranged:base.ranged||null,
-    coin:Math.round(140*(1+b*0.14)*rank.hpM)};
+    coin:Math.round(140*(1+Math.min(b,TUNE.bossCoinCap)*0.14)*rank.hpM)};   // ⚖️ v0.71: flat after block 10 (rank still raises it)
 }
 
 /* 🏙️ DISTRICTS — the street changes every 10 blocks. Pure "look how far
@@ -1165,7 +1166,7 @@ let best=+(localStorage.getItem("hexcap_best")||0);
 let SIM=false, BOT=null, sigOpen=false;
 /* 💾 v0.47 — RUN.banked = sigils this run has already been PAID by bosses (so death only pays
    what's new); RUN.live = a real, saveable run (not the Bot Lab, not a menu backdrop) */
-let RUN={banked:0,paid:0,live:false}, titleOpen=false, sigFromTitle=false;
+let RUN={banked:0,paid:0,live:false,seed:(Math.random()*1e9)|0}, titleOpen=false, sigFromTitle=false;
 
 function reset(){
   doors=new Map();
@@ -1182,7 +1183,7 @@ function reset(){
   dead=false;paused=false;shopOpen=false;shake=0;bannerT=0;shopDoor=null;lastGlitch="";
   led={earn:0,spend:0,fired:0,hex:0,stash:0,pick:0,back:0,shield:0,
        pop:0, runeCost:0, runeKillCoin:0};
-  RUN={banked:0,paid:0,live:false};
+  RUN={banked:0,paid:0,live:false,seed:(Math.random()*1e9)|0};   // 🔄 v0.71: each run shuffles its own boss cycles
   if(SIM) return;
   sigOpen=false;
   ["over","shop","pz","sig"].forEach(id=>document.getElementById(id).style.display="none");
@@ -1934,8 +1935,18 @@ function pickEnemy(budgetLeft){
 }
 /* the cage closes */
 /* 🎲 rolled on ENTERING the block, so the vendor at the halfway mark can warn you */
+/* 🔄 v0.71 (Talon): "every 30 levels, you have faced every boss." The bosses come in CYCLES of three
+   (blocks 10·20·30, then 40·50·60…): each cycle is a shuffled order of all three, so you never meet
+   one boss twice before you've met the other two. The shuffle comes from RUN.seed (saved with the
+   run), so a continued run meets the same boss it would have. */
+function bossIdxFor(b){
+  const n=BOSSES.length, k=Math.max(0,Math.floor((b+1)/Math.max(1,TUNE.bossEvery))-1), cyc=Math.floor(k/n);
+  const perm=[]; for(let i=0;i<n;i++) perm.push(i);
+  for(let i=n-1;i>0;i--){ const j=Math.floor(hash32(((RUN.seed|0)%99991)*7+cyc*977+i*131)*(i+1)); const t=perm[i]; perm[i]=perm[j]; perm[j]=t; }
+  return perm[k%n];
+}
 function armBoss(b){
-  arena.pending=bossDef(b,(Math.random()*BOSSES.length)|0);
+  arena.pending=bossDef(b,bossIdxFor(b));                 // 🔄 v0.71: the cycle, not a coin flip
   /* ⭐ THE TRIGGER IS THE LINE ITSELF. It used to fire at 82% of the block,
      so the boss appeared and you kept running another 500px before anything
      stopped you — cause and effect in the wrong order. Now you walk, you
@@ -5086,7 +5097,8 @@ for(const p of POLICIES){
   const def=["quickstep","draught","ward","quaff","threshold"];
   p.order=p.order.filter(id=>!def.includes(id)).concat(def);
 }
-for(const p of POLICIES) p.order=p.order.concat(["kindling","conduction","malice","deephex","deepcoffer"]);
+for(const p of POLICIES) p.order=p.order.concat(["robes","swift","quickcast"]);   // 🤖 v0.71: the v0.49 sigils, finally
+for(const p of POLICIES) p.order=p.order.concat(["kindling","conduction","malice","hexpower","deephex","deepcoffer"]);
 
 /* the bot's between-run shopping trip: greedy down its own priority list,
    respecting the same depth gates the player faces */
@@ -5567,7 +5579,7 @@ if(MOBILE){
 const SAVE_KEY="hexcap_run";
 function runSnap(){
   return {v:1,block:blockIdx,hp:P.hp,coin:P.coin,runes:Object.assign({},P.runes),pots:P.pots,
-    wind:!!P.wind,sel:P.sel,kills,led:Object.assign({},led),banked:RUN.banked,paid:RUN.paid,
+    wind:!!P.wind,sel:P.sel,kills,led:Object.assign({},led),banked:RUN.banked,paid:RUN.paid,seed:RUN.seed,
     bossDone:isBossBlock(blockIdx)&&!arena.pending&&!arena.active,doors:doorSnap(),at:Date.now()};
 }
 function saveRun(){
@@ -5603,6 +5615,7 @@ function startChoices(){ const out=[]; for(let b=11;b<=META.deepest;b+=10) out.p
 function continueRun(){
   const r=loadSave(); if(!r){ startNewRun(); return; }
   reset(); DOOR_RESTORE=r.doors||null; RUN.live=true; RUN.banked=r.banked|0; RUN.paid=r.paid|0;
+  if(r.seed!==undefined) RUN.seed=r.seed|0;                 // 🔄 v0.71: the same boss cycle as before
   blockIdx=Math.max(0,r.block|0);
   const x=blockIdx*TUNE.blockLen+40; P.x=P.maxX=lastX=x; cam=Math.max(0,x-VW*0.42);
   P.runes=Object.assign({ember:0,lance:0,doom:0},r.runes||{});
